@@ -1,0 +1,4 @@
+.pailo-temp/
+.agents/skills/
+.DS_Store
+node_modules/
