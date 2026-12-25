@@ -254,23 +254,34 @@ body[data-view=collection] .reward-world { transform: translateX(0); visibility:
   .reward-pages .reward-control { min-height: 36px; padding-block: 4px; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .scene-viewport {
+    --scene-travel: 780ms;
+    --scene-easing: cubic-bezier(.42, .04, .30, 1);
+  }
   .world, .reward-world {
-    transition: transform 680ms cubic-bezier(.65, 0, .23, 1), visibility 0s linear 680ms;
+    transition: transform var(--scene-travel) var(--scene-easing), visibility 0s linear var(--scene-travel);
   }
   body:not([data-view=collection]) .world,
   body[data-view=collection] .reward-world { transition-delay: 0s; }
-  body[data-view=collection] [data-type=flower] .reward-items img {
-    animation: garden-sway 5.8s var(--reward-delay) ease-in-out infinite;
+  .reward-items {
+    translate: 0 6px;
+    opacity: .87;
+    transition: translate var(--scene-travel) var(--scene-easing), opacity 540ms ease-in-out;
   }
-  body[data-view=collection] [data-type=star] .reward-items img {
-    animation: reward-twinkle 5s var(--reward-delay) ease-in-out infinite;
+  body[data-view=collection] .reward-items { translate: 0 0; opacity: 1; }
+  [data-type=flower] .reward-items img {
+    animation: garden-sway 8s var(--reward-delay) ease-in-out infinite;
   }
+  [data-type=star] .reward-items img {
+    animation: reward-twinkle 7.5s var(--reward-delay) ease-in-out infinite;
+  }
+  body:not([data-view=collection]) .reward-items img { animation-play-state: paused; }
 }
 @keyframes garden-sway {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(3deg); }
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.6deg); }
 }
 @keyframes reward-twinkle {
-  0%, 100% { transform: translateY(0) rotate(-2deg); opacity: .9; }
-  50% { transform: translateY(-5px) rotate(2deg); opacity: 1; }
+  0%, 100% { transform: translateY(0); opacity: .94; }
+  50% { transform: translateY(-3px); opacity: 1; }
 }
