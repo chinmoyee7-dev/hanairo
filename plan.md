@@ -9,6 +9,7 @@
 - [x] Create a permanent daily reward ledger, garden and sky collection.
 - [x] Build achievement badges, separate opening/completion streaks and activity heat map.
 - [x] Persist sound/theme preferences and tasks locally.
+- [x] Add a local mascot picker, ten supplied flower designs and the supplied smiling sun.
 - [x] Add a friends profile interface with explicit unconnected status.
 - [x] Run JavaScript syntax, core logic and browser integration tests.
 - [x] Record the existing application and verification files in Git.

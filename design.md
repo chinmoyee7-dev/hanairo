@@ -11,12 +11,13 @@ Full-viewport pixel-art world, not a generic dashboard. The logo sits at top lef
 - Soft rounded paper panels, thin borders, subtle shadows. Pixel-art objects retain hard edges.
 
 ## Interaction
-- Empty-day sprites open the task form. Active numbered sprites open a yes/no confirmation.
-- A confirmed sprite falls. Move the bunny horizontally with a pointer or arrow keys; keyboard collection and retry are available.
+- Every flower or star on an empty day opens today's task form. Active numbered sprites open a yes/no confirmation.
+- A confirmed sprite falls. Move the selected mascot horizontally with a pointer or arrow keys. Keyboard collection and retry are available.
+- My mascot offers the original bunny plus dog, cat and panda cutouts. The selected mascot and optional name are saved locally.
 - Complete a nonempty daily list to earn exactly one persistent plant/star.
 - Collection, heat map, achievements and settings remain secondary panels; the world remains the primary screen.
 - Mobile: use a compact header, smaller sprites and scrollable panels. Maintain touch targets and accessible focus.
 
 ## Asset usage
-Supplied logo, bunny art, day/night mockups and four badge sheets are copied verbatim from the matching local originals. World sprites are extracted from the day artwork and original cloud/star sources by `scripts/extract-assets.ps1`. The ambient night sky is drawn separately so tasks and the mascot stay interactive. Two flower colour variants are pixel-drawn to avoid copying cloud pixels into their sprites.
+Supplied logo, bunny art, day/night mockups and four badge sheets are copied verbatim from the matching local originals. The bunny, cloud and star sprites are extracted by `scripts/extract-assets.ps1`. The ten daytime flowers use the pixel colors of the supplied flower artworks, and the daytime scene uses the supplied smiling sun. The ambient night sky is drawn separately so tasks and the mascot stay interactive.
 

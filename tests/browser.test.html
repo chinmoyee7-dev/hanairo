@@ -13,10 +13,10 @@
     <section class="day-status" aria-live="polite"><span id="date-label"></span><button id="task-summary" class="summary">0 of 0 tasks</button><div class="meter" role="progressbar" aria-label="Today's completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div><div class="sky-pages" id="sky-pages" hidden><button id="sky-prev" aria-label="Previous task page">‹</button><span id="sky-page-label"></span><button id="sky-next" aria-label="Next task page">›</button></div></section>
     <div id="sprites" class="sprites" aria-label="Today's tasks"></div>
     <div id="falling-layer" class="falling-layer" aria-hidden="true"></div>
-    <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="assets/world/sprites/mascot.png" alt="Bunny holding a wooden bucket"></button>
-    <div id="catch-controls" class="catch-controls" hidden><span>Move your bunny to catch it!</span><button id="catch-button">Collect with keyboard</button></div>
+    <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="assets/world/sprites/mascot.png" alt=""><span id="mascot-name" class="mascot-name" hidden></span></button>
+    <div id="catch-controls" class="catch-controls" hidden><span id="catch-instruction">Move your bunny to catch it!</span><button id="catch-button">Collect with keyboard</button></div>
     <button class="collection-link" id="collection-link" aria-label="Open reward collection"><canvas id="collection-icon" width="144" height="92" aria-hidden="true"></canvas><span id="collection-label">My garden · 0</span></button>
-    <nav id="menu" class="menu" aria-label="Pailo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button></nav>
+    <nav id="menu" class="menu" aria-label="Pailo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button></nav>
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
   <dialog id="panel" class="panel"><div class="panel-top"><h1 id="panel-title"></h1><button id="close-panel" class="close" aria-label="Close panel">×</button></div><div id="panel-content"></div></dialog>
@@ -26,7 +26,48 @@
 window.addEventListener('load',()=>{
  const results=[];const check=(c,m)=>{if(!c)throw Error(m);results.push(m);};const el=id=>document.getElementById(id);const wait=ms=>new Promise(r=>setTimeout(r,ms));
  (async()=>{try{localStorage.removeItem('pailo-browser-test');if(!sessionStorage.getItem('qa-reloaded')){sessionStorage.setItem('qa-reloaded','1');location.reload();return;}
- check(el('sprites').children.length===8,'Empty day shows 8 interactive flowers');el('sprites').firstElementChild.click();check(el('panel').open,'Flower opens task form');let form=el('add-task');form.elements.title.value='Browser QA task';form.requestSubmit();check(el('task-summary').textContent==='0 of 1 tasks','Task creation updates progress');el('close-panel').click();el('sprites').firstElementChild.click();check(el('confirm').open,'Task opens completion confirmation');el('confirm-yes').click();check(!el('catch-controls').hidden,'Confirmation starts falling item');el('catch-button').click();await wait(4000);check(el('task-summary').textContent==='1 of 1 tasks','Collection completes task');check(el('collection-label').textContent.endsWith('1'),'Exactly one daily reward appears');el('collection-link').click();check(el('panel-content').querySelectorAll('.collection-scene img').length===1,'Garden displays earned asset');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();document.querySelectorAll('.theme-card')[1].click();check(document.body.dataset.theme==='night','Night theme switches');check(el('collection-label').textContent.endsWith('0'),'No duplicate star reward');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="achievements"]').click();check(document.querySelectorAll('.badge-card').length===12,'All 12 badge assets render');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="heatmap"]').click();check(document.querySelectorAll('.heat-grid .heat-cell').length===371,'Heatmap contains calendar cells');document.title='Pailo QA PASS';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">PASS\n'+results.join('\n')+'</pre>';localStorage.removeItem('pailo-browser-test');sessionStorage.removeItem('qa-reloaded');}catch(e){document.title='Pailo QA FAIL';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">FAIL: '+e.message+'\n'+results.join('\n')+'</pre>';}})();
+ const openMenuPanel=name=>{
+   el('menu-toggle').click();
+   document.querySelector(`[data-open="${name}"]`).click();
+ };
+ const chooseTheme=index=>{
+   openMenuPanel('theme');
+   document.querySelectorAll('.theme-card')[index].click();
+   el('close-panel').click();
+ };
+ async function checkEmptySprites(kind){
+   const sprites=[...el('sprites').children];
+   check(sprites.length===10,`Empty day shows ten ${kind}`);
+   const images=sprites.map(sprite=>sprite.querySelector('img'));
+   await Promise.all(images.map(image=>image.decode()));
+   if(kind==='flowers')check(new Set(images.map(image=>image.src)).size===10,'All ten supplied flower designs render');
+   for(const sprite of sprites){
+     const rect=sprite.getBoundingClientRect();
+     const target=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+     if(!sprite.contains(target))throw Error(`A ${kind} button is blocked`);
+     target.click();
+     if(!el('panel').open||!el('add-task'))throw Error(`A ${kind} button did not open tasks`);
+     el('close-panel').click();
+   }
+   check(true,`Every empty-day ${kind} button opens tasks`);
+ }
+ await checkEmptySprites('flowers');
+ chooseTheme(1);
+ await checkEmptySprites('stars');
+ chooseTheme(0);
+ openMenuPanel('mascot');
+ const mascotForm=document.querySelector('.mascot-form');
+ await Promise.all([...mascotForm.querySelectorAll('img')].map(image=>image.decode()));
+ check(mascotForm.querySelectorAll('input[type=radio]').length===4,'Bunny, dog, cat and panda are available');
+ mascotForm.querySelector('[value=cat]').click();
+ mascotForm.elements.name.value='  Mochi  ';
+ mascotForm.requestSubmit();
+ await el('mascot-image').decode();
+ check(el('mascot').dataset.type==='cat'&&el('mascot-name').textContent==='Mochi','Selected mascot and name appear in the world');
+ const saved=JSON.parse(localStorage.getItem('pailo-browser-test')).mascot;
+ check(saved.type==='cat'&&saved.name==='Mochi','Mascot and name save locally');
+ el('sprites').firstElementChild.click();
+ let form=el('add-task');form.elements.title.value='Browser QA task';form.requestSubmit();check(el('task-summary').textContent==='0 of 1 tasks','Task creation updates progress');el('close-panel').click();el('sprites').firstElementChild.click();check(el('confirm').open,'Task opens completion confirmation');el('confirm-yes').click();check(!el('catch-controls').hidden,'Confirmation starts falling item');el('catch-button').click();await wait(4000);check(el('task-summary').textContent==='1 of 1 tasks','Collection completes task');check(el('collection-label').textContent.endsWith('1'),'Exactly one daily reward appears');el('collection-link').click();check(el('panel-content').querySelectorAll('.collection-scene img').length===1,'Garden displays earned asset');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();document.querySelectorAll('.theme-card')[1].click();check(document.body.dataset.theme==='night','Night theme switches');check(el('collection-label').textContent.endsWith('0'),'No duplicate star reward');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="achievements"]').click();check(document.querySelectorAll('.badge-card').length===12,'All 12 badge assets render');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="heatmap"]').click();check(document.querySelectorAll('.heat-grid .heat-cell').length===371,'Heatmap contains calendar cells');document.title='Pailo QA PASS';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">PASS\n'+results.join('\n')+'</pre>';localStorage.removeItem('pailo-browser-test');sessionStorage.removeItem('qa-reloaded');}catch(e){document.title='Pailo QA FAIL';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">FAIL: '+e.message+'\n'+results.join('\n')+'</pre>';}})();
 });
 </script></body></html>
 

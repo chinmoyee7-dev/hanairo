@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict');
 const C = require('../js/core');
 const s=C.blank(),day='2026-12-25';
+assert.deepEqual(C.normalize({tasks:[]}).mascot,{type:'bunny',name:''});
+assert.deepEqual(C.normalize({mascot:{type:'cat',name:'  Mochi  '}}).mascot,{type:'cat',name:'Mochi'});
+assert.deepEqual(C.normalize({mascot:{type:'constructor',name:42}}).mascot,{type:'bunny',name:''});
 const a=C.addTask(s,{title:'Study JS',date:day,time:'10:00',reminder:'5'}),b=C.addTask(s,{title:'Design',date:day});
 assert.equal(a.number,1);assert.equal(b.number,2);assert.equal(C.rewardDay(s,day),null);
 assert(C.confirm(s,a.id));assert.equal(C.collect(s,a.id,day).reward,null);
