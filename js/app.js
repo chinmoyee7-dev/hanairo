@@ -18,10 +18,7 @@ import * as A from './world.js';
   const button=(label,cls,fn)=>{const b=node('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch{toast('Progress could not be saved on this device.');}};
   const toast=text=>{const t=$('toast');t.textContent=text;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3800);};
-  const wind=new Audio();
-  wind.preload='none';
-  wind.src='assets/audio/breeze.wav';
-  wind.loop=true;
+  const wind=$('wind');
   wind.volume=.16;
   let audioActivated=false;
   function syncWind(){
