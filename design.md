@@ -14,7 +14,7 @@ Full-viewport pixel-art world, not a generic dashboard. The logo sits at top lef
 - Unnumbered flowers and stars open today's task form, including after all tasks are complete. Numbered sprites ask for confirmation.
 - A confirmed sprite falls. Drag the mascot or use the arrow keys to catch it. A miss automatically starts one retry. After two misses, the task stays complete and the item stays out of the collection.
 - My mascot offers the original bunny plus dog, cat and panda cutouts. The selected mascot and optional name are saved locally.
-- Complete a nonempty daily list to earn exactly one persistent plant/star.
+- Catch all of a day's task items to earn a permanent reward in the current theme. Each theme can award one reward per day.
 - The reward bunch slides the task scene left to reveal a full-screen collection. Earned flowers sway on the rounded green hill, and earned stars drift in the night sky. Garden and Sky can be opened independently of the task theme. Heat map, achievements and settings open in panels.
 - Mobile: use a compact header, smaller sprites and scrollable panels. Maintain touch targets and accessible focus.
 

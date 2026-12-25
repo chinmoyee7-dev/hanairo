@@ -4,7 +4,7 @@ A pixel-art daily to-do game. With Node.js 20.19+ (20.x) or 22.12+, run `npm ins
 
 Run `npm run build` to generate the static site in `dist/`. Use `npm run preview` to check that build locally.
 
-Tap an unnumbered flower or star to create a task, even after you finish for the day. Tap a numbered one, confirm completion, and move your mascot with a drag or the arrow keys to catch it. A miss gives you one automatic retry. A second miss completes the task without collecting the item. Catch every task item on a date to earn one permanent reward. Open **My mascot** to choose and name a companion, or use **Sound** to control the wind and collection sounds.
+Tap an unnumbered flower or star to create a task, even after you finish for the day. Tap a numbered one, confirm completion, and move your mascot with a drag or the arrow keys to catch it. A miss gives you one automatic retry. A second miss completes the task without collecting the item. Finish catching the day’s task items in Day or Night theme to earn a flower or a star. Each theme can award one reward per day. Open **My mascot** to choose and name a companion, or use **Sound** to control the wind and collection sounds.
 
 Progress is local to this browser. Real online friends and reminders when the website is closed require a backend and notification service; neither is represented as working online yet.
 

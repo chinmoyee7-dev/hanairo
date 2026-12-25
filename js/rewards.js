@@ -41,7 +41,7 @@ export function createRewardView(world, getRewards) {
     const garden = type === 'flower';
     const spots = garden ? gardenSpots : skySpots;
     const entries = getRewards().filter(reward => reward.type === type)
-      .sort((a, b) => a.date.localeCompare(b.date));
+      .sort((a, b) => b.date.localeCompare(a.date));
     const pageCount = Math.max(1, Math.ceil(entries.length / spots.length));
     page = Math.min(page, pageCount - 1);
     view.dataset.type = type;
