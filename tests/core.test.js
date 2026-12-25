@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict');
+const C = require('../js/core');
+const s=C.blank(),day='2026-12-25';
+const a=C.addTask(s,{title:'Study JS',date:day,time:'10:00',reminder:'5'}),b=C.addTask(s,{title:'Design',date:day});
+assert.equal(a.number,1);assert.equal(b.number,2);assert.equal(C.rewardDay(s,day),null);
+assert(C.confirm(s,a.id));assert.equal(C.collect(s,a.id,day).reward,null);
+assert(C.confirm(s,b.id));assert.equal(C.collect(s,b.id,day).reward.type,'flower');
+s.theme='night';assert.equal(C.rewardDay(s,day),null);assert.deepEqual(C.counts(s),{flower:1,star:0});
+assert.equal(C.collect(s,b.id,day),null);assert.equal(C.addTask(s,{title:'More',date:day}).number,3);
+assert.equal(C.rewardDay(s,C.shiftDate(day,1)),null);
+const old=C.addTask(s,{title:'Yesterday',date:C.shiftDate(day,-1)});C.confirm(s,old.id);assert.equal(C.collect(s,old.id,day).reward,null);
+for(let i=0;i<7;i++)C.recordVisit(s,C.shiftDate(day,-i));assert.equal(C.streak(s.visits,day).current,7);assert.equal(C.streak(s.visits,day).longest,7);assert.equal(C.unlock(s,day).length,2);assert.equal(C.unlock(s,day).length,0);
+assert.equal(C.streak(['2026-12-20','2026-12-21','2026-12-24'],day).longest,2);
+assert.equal(C.shiftDate('2026-12-31',1),'2027-01-01');
+console.log('Pailo logic tests passed.');

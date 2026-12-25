@@ -1,0 +1,22 @@
+# Pailo design specification
+
+## Visual direction
+Full-viewport pixel-art world, not a generic dashboard. The logo sits at top left; a hamburger is at top right. The original bunny and wooden bucket sit at the bottom center. A small collection destination sits at bottom right. Open task flowers/stars are scattered in the sky. The home stays uncluttered; forms and details open in compact panels.
+
+## Tokens
+- Day sky: #e0f8fc; cloud blue: #acd9eb; ink: #243b37.
+- Night sky: #172260 to #2055a2; bright stars: #eef8ff; night text: #f3f5ff.
+- Sage: #789367; cream: #fff9ed; peach: #f0d1bd; pink: #d99aa7.
+- Pixelify Sans, bundled variable TTF; headings 24–32px, controls 16–18px.
+- Soft rounded paper panels, thin borders, subtle shadows. Pixel-art objects retain hard edges.
+
+## Interaction
+- Empty-day sprites open the task form. Active numbered sprites open a yes/no confirmation.
+- A confirmed sprite falls. Move the bunny horizontally with a pointer or arrow keys; keyboard collection and retry are available.
+- Complete a nonempty daily list to earn exactly one persistent plant/star.
+- Collection, heat map, achievements and settings remain secondary panels; the world remains the primary screen.
+- Mobile: use a compact header, smaller sprites and scrollable panels. Maintain touch targets and accessible focus.
+
+## Asset usage
+Supplied logo, bunny art, day/night mockups and four badge sheets are copied verbatim from the matching local originals. World sprites are extracted from the day artwork and original cloud/star sources by `scripts/extract-assets.ps1`. The ambient night sky is drawn separately so tasks and the mascot stay interactive. Two flower colour variants are pixel-drawn to avoid copying cloud pixels into their sprites.
+
