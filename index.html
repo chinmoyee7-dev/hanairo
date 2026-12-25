@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e0f8fc"><title>Pailo — Grow your day</title>
-  <link rel="icon" href="assets/logo.png"><link rel="stylesheet" href="css/style.css">
-  <script defer src="js/core.js"></script><script defer src="js/world.js"></script><script defer src="js/app.js"></script>
+  <link rel="icon" href="/assets/logo.png"><link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/app.js"></script>
 </head>
 <body data-theme="day">
   <main class="world" id="world" aria-label="Pailo task world">
     <canvas id="sky" aria-hidden="true"></canvas>
-    <header class="header"><button class="brand" id="home" aria-label="Pailo home"><img src="assets/logo.png" alt=""><span>Pailo</span></button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></header>
+    <header class="header"><button class="brand" id="home" aria-label="Pailo home"><img src="/assets/logo.png" alt=""><span>Pailo</span></button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></header>
     <section class="day-status" aria-live="polite"><span id="date-label"></span><button id="task-summary" class="summary">0 of 0 tasks</button><div class="meter" role="progressbar" aria-label="Today's completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div><div class="sky-pages" id="sky-pages" hidden><button id="sky-prev" aria-label="Previous task page">‹</button><span id="sky-page-label"></span><button id="sky-next" aria-label="Next task page">›</button></div></section>
     <div id="sprites" class="sprites" aria-label="Today's tasks"></div>
     <div id="falling-layer" class="falling-layer" aria-hidden="true"></div>
-    <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="assets/world/sprites/mascot.png" alt=""><span id="mascot-name" class="mascot-name" hidden></span></button>
+    <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="/assets/world/sprites/mascot.png" alt=""><span id="mascot-name" class="mascot-name" hidden></span></button>
     <div id="catch-controls" class="catch-controls" hidden><span id="catch-instruction">Move your bunny to catch it!</span><button id="catch-button">Collect with keyboard</button></div>
     <button class="collection-link" id="collection-link" aria-label="Open reward collection"><canvas id="collection-icon" width="144" height="92" aria-hidden="true"></canvas><span id="collection-label">My garden · 0</span></button>
     <nav id="menu" class="menu" aria-label="Pailo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button></nav>

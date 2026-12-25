@@ -1,5 +1,5 @@
-const assert = require('node:assert/strict');
-const C = require('../js/core');
+import assert from 'node:assert/strict';
+import * as C from '../js/core.js';
 const s=C.blank(),day='2026-12-25';
 assert.deepEqual(C.normalize({tasks:[]}).mascot,{type:'bunny',name:''});
 assert.deepEqual(C.normalize({mascot:{type:'cat',name:'  Mochi  '}}).mascot,{type:'cat',name:'Mochi'});

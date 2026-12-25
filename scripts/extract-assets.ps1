@@ -1,8 +1,8 @@
 # Derive transparent, tightly cropped website sprites from the user's day design.
 Add-Type -AssemblyName System.Drawing
 $root=Split-Path -Parent $PSScriptRoot
-$src=[Drawing.Bitmap]::new((Join-Path $root 'assets\world\day-reference.png'))
-$out=Join-Path $root 'assets\world\sprites'
+$src=[Drawing.Bitmap]::new((Join-Path $root 'public\assets\world\day-reference.png'))
+$out=Join-Path $root 'public\assets\world\sprites'
 New-Item -ItemType Directory -Force $out | Out-Null
 function Export-Sprite($name,$x,$y,$w,$h) {
   $bmp=[Drawing.Bitmap]::new($w,$h,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
@@ -31,6 +31,6 @@ function Export-Sampled($source,$name,$x,$y,$w,$h,$step,$mode){
   }}
   $output.Save((Join-Path $out "$name.png"),[Drawing.Imaging.ImageFormat]::Png);$input.Dispose();$output.Dispose()
 }
-Export-Sampled 'assets\world\cloud-source.jpg' 'cloud' 98 65 516 246 2 'white'
-Export-Sampled 'assets\world\star-source.png' 'star' 340 330 1400 1400 8 'green'
+Export-Sampled 'public\assets\world\cloud-source.jpg' 'cloud' 98 65 516 246 2 'white'
+Export-Sampled 'public\assets\world\star-source.png' 'star' 340 330 1400 1400 8 'green'
 

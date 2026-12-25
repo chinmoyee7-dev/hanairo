@@ -1,6 +1,9 @@
+import * as C from './core.js';
+import * as A from './world.js';
+
 (function(){
   'use strict';
-  const C=window.PailoCore,A=window.PailoArt,$=id=>document.getElementById(id),KEY=document.documentElement.dataset.storageKey||'pailo-v1';
+  const $=id=>document.getElementById(id),KEY=document.documentElement.dataset.storageKey||'pailo-v1';
   let state;try{state=C.normalize(JSON.parse(localStorage.getItem(KEY)||'null'));}catch{state=C.blank();}
   let today=C.dateKey(),menuOpen=false,panelName='',filterDate=today,editing=null,selectedTask=null,fall=null,mascotX=.5,skyPage=0,toastTimer,collectionType=state.theme==='night'?'star':'flower',audioContext;
   const world=$('world'),panel=$('panel'),confirm=$('confirm'),sprites=$('sprites'),mascot=$('mascot');
