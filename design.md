@@ -15,7 +15,7 @@ Full-viewport pixel-art world, not a generic dashboard. The logo sits at top lef
 - A confirmed sprite falls. Drag the mascot or use the arrow keys to catch it. A miss automatically starts one retry. After two misses, the task stays complete and the item stays out of the collection.
 - My mascot offers the original bunny plus dog, cat and panda cutouts. The selected mascot and optional name are saved locally.
 - Complete a nonempty daily list to earn exactly one persistent plant/star.
-- Collection, heat map, achievements and settings remain secondary panels; the world remains the primary screen.
+- The reward bunch slides the task scene left to reveal a full-screen collection. Earned flowers sway on the rounded green hill, and earned stars drift in the night sky. Garden and Sky can be opened independently of the task theme. Heat map, achievements and settings open in panels.
 - Mobile: use a compact header, smaller sprites and scrollable panels. Maintain touch targets and accessible focus.
 
 ## Asset usage

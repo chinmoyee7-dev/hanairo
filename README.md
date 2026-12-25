@@ -8,6 +8,8 @@ Tap an unnumbered flower or star to create a task, even after you finish for the
 
 Progress is local to this browser. Real online friends and reminders when the website is closed require a backend and notification service; neither is represented as working online yet.
 
+Tap the reward bunch at the bottom right to visit your garden or night sky. The collection shows the flowers and stars you've earned over time.
+
 Run `npm test` for the logic tests. Visit `/tests/browser.test.html` on the Vite dev server for the browser integration checks, which use separate test storage. Rebuild source-derived sprites on Windows with `powershell -File scripts/extract-assets.ps1`.
 
 See `plan.md`, `decision.md` and `design.md` for implementation details. Pixelify Sans is distributed under its included OFL license.

@@ -8,24 +8,54 @@
 </head>
 <body data-theme="day">
   <audio id="wind" src="/assets/audio/breeze.wav" preload="none" loop></audio>
-  <main class="world" id="world" aria-label="Pailo task world">
-    <canvas id="sky" aria-hidden="true"></canvas>
-    <div class="day-scenery" aria-hidden="true">
-      <img class="sky-cloud sky-cloud-left" src="/assets/world/sprites/cloud.png" alt="">
-      <img class="sky-cloud sky-cloud-right" src="/assets/world/sprites/cloud.png" alt="">
-      <img class="sky-sun" src="/assets/world/sprites/sun.png" alt="">
-      <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
-    </div>
-    <header class="header"><button class="brand" id="home" aria-label="Pailo home"><img src="/assets/logo.png" alt=""><span>Pailo</span></button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></header>
-    <section class="day-status" aria-live="polite"><span id="date-label"></span><button id="task-summary" class="summary">0 of 0 tasks</button><div class="meter" role="progressbar" aria-label="Today's completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div><div class="sky-pages" id="sky-pages" hidden><button id="sky-prev" aria-label="Previous task page">‹</button><span id="sky-page-label"></span><button id="sky-next" aria-label="Next task page">›</button></div></section>
-    <div id="sprites" class="sprites" aria-label="Today's tasks"></div>
-    <div id="falling-layer" class="falling-layer" aria-hidden="true"></div>
-    <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="/assets/world/sprites/mascot.png" alt=""><span id="mascot-name" class="mascot-name" hidden></span></button>
-    <div id="catch-controls" class="catch-controls" role="status" hidden><span id="catch-attempt"></span><span>Drag your mascot or use the arrow keys</span></div>
-    <button class="collection-link" id="collection-link" aria-label="Open reward collection"><canvas id="collection-icon" width="144" height="92" aria-hidden="true"></canvas><span id="collection-label">My garden · 0</span></button>
-    <nav id="menu" class="menu" aria-label="Pailo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button></nav>
-    <div id="toast" class="toast" role="status" hidden></div>
-  </main>
+  <div class="scene-viewport">
+    <main class="world" id="world" aria-label="Pailo task world">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <div class="day-scenery" aria-hidden="true">
+        <img class="sky-cloud sky-cloud-left" src="/assets/world/sprites/cloud.png" alt="">
+        <img class="sky-cloud sky-cloud-right" src="/assets/world/sprites/cloud.png" alt="">
+        <img class="sky-sun" src="/assets/world/sprites/sun.png" alt="">
+        <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
+      </div>
+      <header class="header"><button class="brand" id="home" aria-label="Pailo home"><img src="/assets/logo.png" alt=""><span>Pailo</span></button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></header>
+      <section class="day-status" aria-live="polite"><span id="date-label"></span><button id="task-summary" class="summary">0 of 0 tasks</button><div class="meter" role="progressbar" aria-label="Today's completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div><div class="sky-pages" id="sky-pages" hidden><button id="sky-prev" aria-label="Previous task page">‹</button><span id="sky-page-label"></span><button id="sky-next" aria-label="Next task page">›</button></div></section>
+      <div id="sprites" class="sprites" aria-label="Today's tasks"></div>
+      <div id="falling-layer" class="falling-layer" aria-hidden="true"></div>
+      <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="/assets/world/sprites/mascot.png" alt=""><span id="mascot-name" class="mascot-name" hidden></span></button>
+      <div id="catch-controls" class="catch-controls" role="status" hidden><span id="catch-attempt"></span><span>Drag your mascot or use the arrow keys</span></div>
+      <button class="collection-link" id="collection-link" aria-label="Open reward collection" aria-controls="reward-world"><canvas id="collection-icon" width="144" height="92" aria-hidden="true"></canvas><span id="collection-label">My garden · 0</span></button>
+      <nav id="menu" class="menu" aria-label="Pailo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button></nav>
+      <div id="toast" class="toast" role="status" hidden></div>
+    </main>
+    <section id="reward-world" class="reward-world" data-type="flower" aria-labelledby="reward-title" inert>
+      <canvas id="reward-sky" class="reward-sky" aria-hidden="true"></canvas>
+      <div class="day-scenery reward-day-scenery" aria-hidden="true">
+        <img class="sky-cloud sky-cloud-left" src="/assets/world/sprites/cloud.png" alt="">
+        <img class="sky-cloud sky-cloud-right" src="/assets/world/sprites/cloud.png" alt="">
+        <img class="sky-sun" src="/assets/world/sprites/sun.png" alt="">
+        <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
+        <div class="reward-hill"></div>
+      </div>
+      <header class="reward-header">
+        <button type="button" id="reward-back" class="reward-control"><span aria-hidden="true">←</span> Tasks</button>
+        <div class="reward-heading">
+          <h1 id="reward-title" tabindex="-1">My garden</h1>
+          <p id="reward-count" aria-live="polite"></p>
+        </div>
+        <div class="reward-switch" role="group" aria-label="Reward collection">
+          <button type="button" class="reward-control" data-rewards="flower" aria-pressed="true">Garden</button>
+          <button type="button" class="reward-control" data-rewards="star" aria-pressed="false">Sky</button>
+        </div>
+      </header>
+      <p id="reward-empty" class="reward-empty" hidden></p>
+      <ul id="reward-items" class="reward-items"></ul>
+      <nav id="reward-pages" class="reward-pages" aria-label="Collection pages" hidden>
+        <button type="button" id="reward-prev" class="reward-control" aria-label="Previous rewards">‹</button>
+        <span id="reward-page" aria-live="polite"></span>
+        <button type="button" id="reward-next" class="reward-control" aria-label="Next rewards">›</button>
+      </nav>
+    </section>
+  </div>
   <dialog id="panel" class="panel"><div class="panel-top"><h1 id="panel-title"></h1><button id="close-panel" class="close" aria-label="Close panel">×</button></div><div id="panel-content"></div></dialog>
   <dialog id="confirm" class="confirm"><h2>Did you complete your task?</h2><p id="confirm-task"></p><div class="confirm-buttons"><button id="confirm-no" class="secondary" aria-label="No, not yet">No</button><button id="confirm-yes" class="primary" aria-label="Yes, completed">Yes</button></div></dialog>
   <template id="task-form"><form id="add-task" class="task-form"><label>⛳ Task title<input name="title" placeholder="What will you do?" required maxlength="160" autocomplete="off"></label><div class="form-row"><label>Date<input name="date" type="date" required></label><label>Time<input name="time" type="time"></label></div><label>Reminder<select name="reminder"><option value="">None</option><option value="0">At task time</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option></select></label><button class="primary" type="submit">Add task</button><p class="form-note">Reminders appear while Pailo is open.</p></form><div class="task-list-heading"><h2>Tasks</h2><input id="task-date-filter" type="date" aria-label="Show tasks for date"></div><div id="task-list"></div></template>
@@ -109,7 +139,15 @@ window.addEventListener('load',()=>{
  check(el('sprites').children.length===10&&!el('sprites').querySelector('[data-task]'),'The sky stays full after every task is collected');
  el('sprites').firstElementChild.click();
  check(el('panel').open&&el('add-task'),'Flowers still open the task form after collection');
- el('close-panel').click();check(el('collection-label').textContent.endsWith('1'),'Exactly one daily reward appears');el('collection-link').click();check(el('panel-content').querySelectorAll('.collection-scene img').length===1,'Garden displays earned asset');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();document.querySelectorAll('.theme-card')[1].click();check(document.body.dataset.theme==='night','Night theme switches');check(el('collection-label').textContent.endsWith('0'),'No duplicate star reward');el('close-panel').click();await checkEmptySprites('stars');el('menu-toggle').click();document.querySelector('[data-open="achievements"]').click();check(document.querySelectorAll('.badge-card').length===12,'All 12 badge assets render');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="heatmap"]').click();check(document.querySelectorAll('.heat-grid .heat-cell').length===371,'Heatmap contains calendar cells');
+ el('close-panel').click();check(el('collection-label').textContent.endsWith('1'),'Exactly one daily reward appears');el('collection-link').click();
+ check(document.body.dataset.view==='collection'&&el('world').inert,'The flower bunch opens the full-screen garden');
+ check(el('reward-title').textContent==='My garden'&&el('reward-items').querySelectorAll('img').length===1,'Garden displays the earned flower');
+ check(document.activeElement===el('reward-title'),'Focus moves to the collection heading');
+ document.querySelector('[data-rewards=star]').click();
+ check(el('reward-title').textContent==='My sky'&&!el('reward-empty').hidden,'The sky shows its own collection and empty state');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+ check(!el('world').inert&&el('reward-world').inert&&document.activeElement===el('collection-link'),'Escape returns focus to the task scene');
+el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();document.querySelectorAll('.theme-card')[1].click();check(document.body.dataset.theme==='night','Night theme switches');check(el('collection-label').textContent.endsWith('0'),'No duplicate star reward');el('close-panel').click();await checkEmptySprites('stars');el('menu-toggle').click();document.querySelector('[data-open="achievements"]').click();check(document.querySelectorAll('.badge-card').length===12,'All 12 badge assets render');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="heatmap"]').click();check(document.querySelectorAll('.heat-grid .heat-cell').length===371,'Heatmap contains calendar cells');
  el('close-panel').click();
  el('sprites').firstElementChild.click();
  form=el('add-task');
@@ -123,6 +161,11 @@ window.addEventListener('load',()=>{
  check(await until(()=>el('catch-controls').hidden),'A second miss stops the catch');
  check(el('task-summary').textContent==='2 of 2 tasks','A missed catch still leaves the task complete');
  check(el('collection-label').textContent.endsWith('0')&&el('sprites').children.length===10,'A twice-missed star stays out of the collection and the sky stays full');
+ el('collection-link').click();
+ check(el('reward-title').textContent==='My sky'&&el('reward-items').children.length===0,'The star bunch opens the night collection directly');
+ el('reward-back').click();
+ check(!el('world').inert,'Tasks returns to the task scene');
+
  document.title='Pailo QA PASS';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">PASS\n'+results.join('\n')+'</pre>';localStorage.removeItem('pailo-browser-test');sessionStorage.removeItem('qa-reloaded');}catch(e){document.title='Pailo QA FAIL';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">FAIL: '+e.message+'\n'+results.join('\n')+'</pre>';}})();
 });
 </script></body></html>
