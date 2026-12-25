@@ -9,6 +9,12 @@
 <body data-theme="day">
   <main class="world" id="world" aria-label="Pailo task world">
     <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="day-scenery" aria-hidden="true">
+      <img class="sky-cloud sky-cloud-left" src="/assets/world/sprites/cloud.png" alt="">
+      <img class="sky-cloud sky-cloud-right" src="/assets/world/sprites/cloud.png" alt="">
+      <img class="sky-sun" src="/assets/world/sprites/sun.png" alt="">
+      <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
+    </div>
     <header class="header"><button class="brand" id="home" aria-label="Pailo home"><img src="/assets/logo.png" alt=""><span>Pailo</span></button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></header>
     <section class="day-status" aria-live="polite"><span id="date-label"></span><button id="task-summary" class="summary">0 of 0 tasks</button><div class="meter" role="progressbar" aria-label="Today's completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div><div class="sky-pages" id="sky-pages" hidden><button id="sky-prev" aria-label="Previous task page">‹</button><span id="sky-page-label"></span><button id="sky-next" aria-label="Next task page">›</button></div></section>
     <div id="sprites" class="sprites" aria-label="Today's tasks"></div>

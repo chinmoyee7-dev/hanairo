@@ -23,7 +23,21 @@ import * as A from './world.js';
   function updateDate(){const next=C.dateKey();if(next!==today){if(fall)endFall(false);today=next;filterDate=next;skyPage=0;markVisit();render();if(panel.open)renderPanel(panelName);}}
   function render(){document.body.dataset.theme=state.theme;document.querySelector('meta[name=theme-color]').content=state.theme==='day'?'#e0f8fc':'#172260';$('date-label').textContent=new Date(today+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});const stats=C.stats(state,today);$('task-summary').textContent=`${stats.done} of ${stats.total} tasks`;const percent=stats.total?Math.round(stats.done/stats.total*100):0;$('progress-fill').style.width=percent+'%';document.querySelector('.meter').setAttribute('aria-valuenow',String(percent));$('sound-state').textContent=state.sound?'On':'Off';const type=state.theme==='night'?'star':'flower',count=C.counts(state)[type];$('collection-label').textContent=(type==='star'?'My sky':'My garden')+' · '+count;$('collection-link').setAttribute('aria-label',`Open ${type==='star'?'star sky':'flower garden'}, ${count} collected`);A.renderSky(sky,state.theme);A.collection(collectionIcon,state.theme);renderSprites();}
   function spriteSrc(n,theme=state.theme){return theme==='night'?A.art.star:A.art.flowers[(Math.max(1,n)-1)%A.art.flowers.length];}
-  function placement(i,total){const spots=[[.13,.29],[.27,.43],[.57,.25],[.76,.25],[.88,.40],[.32,.57],[.67,.58],[.09,.49],[.88,.19]];if(total<=spots.length)return spots[i];const cols=Math.min(12,Math.max(4,Math.ceil(Math.sqrt(total*1.8))));const rows=Math.ceil(total/cols);return [.08+(i%cols)*.84/Math.max(1,cols-1),.20+Math.floor(i/cols)*.43/Math.max(1,rows-1)];}
+  // The empty-day flowers follow the positions of their matching flowers in the day mockup.
+  const flowerSpots=[
+    [86,7,88,12],[56,27,57,7],[52,33,48,47],[39,55,10,67],
+    [13,17,10,10],[26,24,29,31],[76,22,77,42],[6,41,9,36],
+    [68,52,88,78],[32,46,32,79],[87,35,62,77],[19,59,26,5]
+  ];
+  const taskSpots=[4,6,7,8,2,1,9,0,3,5,10,11];
+  function placeSprite(sprite,index){
+    const [x,y,compactX,compactY]=flowerSpots[index];
+    sprite.style.setProperty('--sprite-x',`${x}%`);
+    sprite.style.setProperty('--sprite-y',`${y}%`);
+    sprite.style.setProperty('--compact-x',`${compactX}%`);
+    sprite.style.setProperty('--compact-y',`${compactY}%`);
+    sprite.style.setProperty('--sway-delay',`${-(index*1.7)%5}s`);
+  }
   function spriteImage(number){
     const image=node('img');
     image.src=spriteSrc(number);
@@ -37,7 +51,7 @@ import * as A from './world.js';
     const pageSize=12,pages=Math.max(1,Math.ceil(active.length/pageSize));
     skyPage=Math.min(skyPage,pages-1);
     sprites.replaceChildren();
-    sprites.classList.toggle('empty-day',empty);
+    sprites.classList.toggle('has-pages',pages>1);
     $('sky-pages').hidden=pages===1;
     $('sky-prev').disabled=skyPage===0;
     $('sky-next').disabled=skyPage>=pages-1;
@@ -52,6 +66,7 @@ import * as A from './world.js';
         });
         sprite.setAttribute('aria-label','Create a task for today');
         sprite.title='Create a task';
+        placeSprite(sprite,number-1);
         sprite.append(spriteImage(number));
         sprites.append(sprite);
       }
@@ -70,9 +85,7 @@ import * as A from './world.js';
         $('confirm-task').textContent=task.title;
         confirm.showModal();
       });
-      const [x,y]=placement(index,list.length);
-      sprite.style.left=`${x*100}%`;
-      sprite.style.top=`${y*100}%`;
+      placeSprite(sprite,taskSpots[index]);
       sprite.dataset.task=task.id;
       sprite.setAttribute('aria-label',`Task ${task.number}: ${task.title}${ready?', ready to collect':''}`);
       sprite.title=`${task.number}. ${task.title}`;
@@ -97,9 +110,19 @@ import * as A from './world.js';
     mascotX=Math.min(1-margin,Math.max(margin,x));
     mascot.style.left=`${mascotX*100}%`;
   }
-  let drag=false;mascot.addEventListener('pointerdown',e=>{drag=true;mascot.setPointerCapture(e.pointerId);e.preventDefault();setMascot((e.clientX-world.getBoundingClientRect().left)/world.clientWidth);});mascot.addEventListener('pointermove',e=>{if(drag)setMascot((e.clientX-world.getBoundingClientRect().left)/world.clientWidth);});mascot.addEventListener('pointerup',()=>drag=false);mascot.addEventListener('pointercancel',()=>drag=false);
+  let drag=false;
+  mascot.addEventListener('pointerdown',e=>{
+    drag=true;
+    mascot.classList.add('dragging');
+    mascot.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    setMascot((e.clientX-world.getBoundingClientRect().left)/world.clientWidth);
+  });
+  mascot.addEventListener('pointermove',e=>{if(drag)setMascot((e.clientX-world.getBoundingClientRect().left)/world.clientWidth);});
+  function finishDrag(){drag=false;mascot.classList.remove('dragging');}
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])mascot.addEventListener(event,finishDrag);
   window.addEventListener('keydown',e=>{if(panel.open||confirm.open)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setMascot(mascotX+(e.key==='ArrowLeft'?-.045:.045));}if(fall&&e.key===' '){e.preventDefault();keyboardCatch();}});
-  function startFall(task,source){if(fall)return;const rect=source?.getBoundingClientRect(),wr=world.getBoundingClientRect();const x=rect?(rect.left+rect.width/2-wr.left)/wr.width:mascotX;const y=rect?(rect.top+rect.height/2-wr.top)/wr.height:.28;const el=node('img','falling-item');el.src=spriteSrc(task.number);el.alt='';$('falling-layer').append(el);fall={task,x,y,el,start:performance.now(),duration:3500,auto:false};$('catch-controls').hidden=false;renderSprites();requestAnimationFrame(frame);}
+  function startFall(task,source){if(fall)return;const rect=source?.getBoundingClientRect(),wr=world.getBoundingClientRect();const x=rect?(rect.left+rect.width/2-wr.left)/wr.width:mascotX;const y=rect?(rect.top+rect.height/2-wr.top)/wr.height:.28;const el=node('img','falling-item');el.src=spriteSrc(task.number);el.alt='';$('falling-layer').append(el);fall={task,x,y,el,start:performance.now(),duration:3500,auto:false};world.classList.add('catching');$('catch-controls').hidden=false;renderSprites();requestAnimationFrame(frame);}
   function frame(now){
     if(!fall)return;
     const f=fall,p=Math.min(1,(now-f.start)/f.duration);
@@ -118,7 +141,7 @@ import * as A from './world.js';
   }
   function keyboardCatch(){if(fall){fall.auto=true;setMascot(fall.x);}}
   $('catch-button').addEventListener('click',keyboardCatch);
-  function endFall(caught){if(!fall)return;const f=fall;f.el.remove();fall=null;$('catch-controls').hidden=true;if(caught){const result=C.collect(state,f.task.id,today);const badges=C.unlock(state,today);save();sound('catch');toast(result?.reward?`All tasks done! One ${result.reward.type} added to your collection.`:'Task collected!');if(badges.length)setTimeout(()=>toast('Badge unlocked: '+badges.join(', ')),4000);}else toast('Missed it. Tap the task to try again.');render();}
+  function endFall(caught){if(!fall)return;const f=fall;f.el.remove();fall=null;world.classList.remove('catching');$('catch-controls').hidden=true;if(caught){const result=C.collect(state,f.task.id,today);const badges=C.unlock(state,today);save();sound('catch');toast(result?.reward?`All tasks done! One ${result.reward.type} added to your collection.`:'Task collected!');if(badges.length)setTimeout(()=>toast('Badge unlocked: '+badges.join(', ')),4000);}else toast('Missed it. Tap the task to try again.');render();}
   $('confirm-no').addEventListener('click',()=>{selectedTask=null;confirm.close();});$('confirm-yes').addEventListener('click',()=>{const task=state.tasks.find(t=>t.id===selectedTask);confirm.close();selectedTask=null;if(task&&C.confirm(state,task.id)){save();const source=[...sprites.children].find(e=>e.dataset.task===task.id);startFall(task,source);}});
   function toggleMenu(force){menuOpen=force??!menuOpen;$('menu').hidden=!menuOpen;$('menu-toggle').setAttribute('aria-expanded',String(menuOpen));}
   $('sky-prev').addEventListener('click',()=>{skyPage=Math.max(0,skyPage-1);renderSprites();});$('sky-next').addEventListener('click',()=>{skyPage++;renderSprites();});$('menu-toggle').addEventListener('click',()=>toggleMenu());$('home').addEventListener('click',()=>{if(panel.open)panel.close();toggleMenu(false);});document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.open)));$('task-summary').addEventListener('click',()=>openPanel('tasks'));$('collection-link').addEventListener('click',()=>{collectionType=state.theme==='night'?'star':'flower';openPanel('collection');});$('close-panel').addEventListener('click',()=>panel.close());panel.addEventListener('close',()=>{panelName='';editing=null;});
