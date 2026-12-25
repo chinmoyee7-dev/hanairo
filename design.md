@@ -11,8 +11,8 @@ Full-viewport pixel-art world, not a generic dashboard. The logo sits at top lef
 - Soft rounded paper panels, thin borders, subtle shadows. Pixel-art objects retain hard edges.
 
 ## Interaction
-- Every flower or star on an empty day opens today's task form. Active numbered sprites open a yes/no confirmation.
-- A confirmed sprite falls. Move the selected mascot horizontally with a pointer or arrow keys. Keyboard collection and retry are available.
+- Unnumbered flowers and stars open today's task form, including after all tasks are complete. Numbered sprites ask for confirmation.
+- A confirmed sprite falls. Drag the mascot or use the arrow keys to catch it. A miss automatically starts one retry. After two misses, the task stays complete and the item stays out of the collection.
 - My mascot offers the original bunny plus dog, cat and panda cutouts. The selected mascot and optional name are saved locally.
 - Complete a nonempty daily list to earn exactly one persistent plant/star.
 - Collection, heat map, achievements and settings remain secondary panels; the world remains the primary screen.

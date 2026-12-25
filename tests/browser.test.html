@@ -20,17 +20,33 @@
     <div id="sprites" class="sprites" aria-label="Today's tasks"></div>
     <div id="falling-layer" class="falling-layer" aria-hidden="true"></div>
     <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="/assets/world/sprites/mascot.png" alt=""><span id="mascot-name" class="mascot-name" hidden></span></button>
-    <div id="catch-controls" class="catch-controls" hidden><span id="catch-instruction">Move your bunny to catch it!</span><button id="catch-button">Collect with keyboard</button></div>
+    <div id="catch-controls" class="catch-controls" role="status" hidden><span id="catch-attempt"></span><span>Drag your mascot or use the arrow keys</span></div>
     <button class="collection-link" id="collection-link" aria-label="Open reward collection"><canvas id="collection-icon" width="144" height="92" aria-hidden="true"></canvas><span id="collection-label">My garden · 0</span></button>
     <nav id="menu" class="menu" aria-label="Pailo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button></nav>
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
   <dialog id="panel" class="panel"><div class="panel-top"><h1 id="panel-title"></h1><button id="close-panel" class="close" aria-label="Close panel">×</button></div><div id="panel-content"></div></dialog>
-  <dialog id="confirm" class="confirm"><h2>Did you complete your task?</h2><p id="confirm-task"></p><div class="confirm-buttons"><button id="confirm-no" class="secondary" aria-label="No, not yet">×</button><button id="confirm-yes" class="primary" aria-label="Yes, completed">✓</button></div></dialog>
+  <dialog id="confirm" class="confirm"><h2>Did you complete your task?</h2><p id="confirm-task"></p><div class="confirm-buttons"><button id="confirm-no" class="secondary" aria-label="No, not yet">No</button><button id="confirm-yes" class="primary" aria-label="Yes, completed">Yes</button></div></dialog>
   <template id="task-form"><form id="add-task" class="task-form"><label>⛳ Task title<input name="title" placeholder="What will you do?" required maxlength="160" autocomplete="off"></label><div class="form-row"><label>Date<input name="date" type="date" required></label><label>Time<input name="time" type="time"></label></div><label>Reminder<select name="reminder"><option value="">None</option><option value="0">At task time</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option></select></label><button class="primary" type="submit">Add task</button><p class="form-note">Reminders appear while Pailo is open.</p></form><div class="task-list-heading"><h2>Tasks</h2><input id="task-date-filter" type="date" aria-label="Show tasks for date"></div><div id="task-list"></div></template>
 <script>
 window.addEventListener('load',()=>{
  const results=[];const check=(c,m)=>{if(!c)throw Error(m);results.push(m);};const el=id=>document.getElementById(id);const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ async function until(predicate,limit=5000){
+   const deadline=performance.now()+limit;
+   while(!predicate()&&performance.now()<deadline)await wait(30);
+   return predicate();
+ }
+ const move=key=>window.dispatchEvent(new KeyboardEvent('keydown',{key}));
+ function steerToward(sprite){
+   const spriteRect=sprite.getBoundingClientRect();
+   const target=spriteRect.x+spriteRect.width/2;
+   for(let tries=0;tries<24;tries++){
+     const mascot=el('mascot-image').getBoundingClientRect();
+     const bucket=mascot.x+mascot.width*.60;
+     if(Math.abs(target-bucket)<innerWidth*.024)return;
+     move(target<bucket?'ArrowLeft':'ArrowRight');
+   }
+ }
  (async()=>{try{localStorage.removeItem('pailo-browser-test');if(!sessionStorage.getItem('qa-reloaded')){sessionStorage.setItem('qa-reloaded','1');location.reload();return;}
  const openMenuPanel=name=>{
    el('menu-toggle').click();
@@ -73,7 +89,40 @@ window.addEventListener('load',()=>{
  const saved=JSON.parse(localStorage.getItem('pailo-browser-test')).mascot;
  check(saved.type==='cat'&&saved.name==='Mochi','Mascot and name save locally');
  el('sprites').firstElementChild.click();
- let form=el('add-task');form.elements.title.value='Browser QA task';form.requestSubmit();check(el('task-summary').textContent==='0 of 1 tasks','Task creation updates progress');el('close-panel').click();el('sprites').firstElementChild.click();check(el('confirm').open,'Task opens completion confirmation');el('confirm-yes').click();check(!el('catch-controls').hidden,'Confirmation starts falling item');el('catch-button').click();await wait(4000);check(el('task-summary').textContent==='1 of 1 tasks','Collection completes task');check(el('collection-label').textContent.endsWith('1'),'Exactly one daily reward appears');el('collection-link').click();check(el('panel-content').querySelectorAll('.collection-scene img').length===1,'Garden displays earned asset');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();document.querySelectorAll('.theme-card')[1].click();check(document.body.dataset.theme==='night','Night theme switches');check(el('collection-label').textContent.endsWith('0'),'No duplicate star reward');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="achievements"]').click();check(document.querySelectorAll('.badge-card').length===12,'All 12 badge assets render');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="heatmap"]').click();check(document.querySelectorAll('.heat-grid .heat-cell').length===371,'Heatmap contains calendar cells');document.title='Pailo QA PASS';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">PASS\n'+results.join('\n')+'</pre>';localStorage.removeItem('pailo-browser-test');sessionStorage.removeItem('qa-reloaded');}catch(e){document.title='Pailo QA FAIL';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">FAIL: '+e.message+'\n'+results.join('\n')+'</pre>';}})();
+ let form=el('add-task');form.elements.title.value='Browser QA task';form.requestSubmit();check(el('task-summary').textContent==='0 of 1 tasks','Task creation updates progress');el('close-panel').click();
+ check(el('sprites').children.length===10,'The scene remains full when a task is added');
+ el('sprites').querySelector('button:not([data-task])').click();
+ check(el('panel').open&&el('add-task'),'Unnumbered sprites still open the task form');
+ el('close-panel').click();
+ const taskSprite=el('sprites').querySelector('[data-task]');
+ taskSprite.click();
+ check(el('confirm').open,'Numbered task opens completion confirmation');
+ el('confirm-no').click();
+ check(!el('confirm').open&&el('catch-controls').hidden,'No leaves the task open');
+ taskSprite.click();
+ el('confirm-yes').click();
+ check(!el('catch-controls').hidden,'Yes starts the falling item');
+ check(await until(()=>el('catch-attempt').textContent==='Catch 2 of 2'),'A first miss starts the second catch automatically');
+ steerToward(el('falling-layer').firstElementChild);
+ check(await until(()=>el('task-summary').textContent==='1 of 1 tasks'),'The mascot can collect on the second catch');
+ check(el('sprites').children.length===10&&!el('sprites').querySelector('[data-task]'),'The sky stays full after every task is collected');
+ el('sprites').firstElementChild.click();
+ check(el('panel').open&&el('add-task'),'Flowers still open the task form after collection');
+ el('close-panel').click();check(el('collection-label').textContent.endsWith('1'),'Exactly one daily reward appears');el('collection-link').click();check(el('panel-content').querySelectorAll('.collection-scene img').length===1,'Garden displays earned asset');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();document.querySelectorAll('.theme-card')[1].click();check(document.body.dataset.theme==='night','Night theme switches');check(el('collection-label').textContent.endsWith('0'),'No duplicate star reward');el('close-panel').click();await checkEmptySprites('stars');el('menu-toggle').click();document.querySelector('[data-open="achievements"]').click();check(document.querySelectorAll('.badge-card').length===12,'All 12 badge assets render');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="heatmap"]').click();check(document.querySelectorAll('.heat-grid .heat-cell').length===371,'Heatmap contains calendar cells');
+ el('close-panel').click();
+ el('sprites').firstElementChild.click();
+ form=el('add-task');
+ form.elements.title.value='Miss both catches';
+ form.requestSubmit();
+ el('close-panel').click();
+ for(let step=0;step<20;step++)move('ArrowRight');
+ el('sprites').querySelector('[data-task]').click();
+ el('confirm-yes').click();
+ check(await until(()=>el('catch-attempt').textContent==='Catch 2 of 2'),'A missed star also drops a second time');
+ check(await until(()=>el('catch-controls').hidden),'A second miss stops the catch');
+ check(el('task-summary').textContent==='2 of 2 tasks','A missed catch still leaves the task complete');
+ check(el('collection-label').textContent.endsWith('0')&&el('sprites').children.length===10,'A twice-missed star stays out of the collection and the sky stays full');
+ document.title='Pailo QA PASS';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">PASS\n'+results.join('\n')+'</pre>';localStorage.removeItem('pailo-browser-test');sessionStorage.removeItem('qa-reloaded');}catch(e){document.title='Pailo QA FAIL';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">FAIL: '+e.message+'\n'+results.join('\n')+'</pre>';}})();
 });
 </script></body></html>
 
