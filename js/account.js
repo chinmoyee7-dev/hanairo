@@ -1,16 +1,32 @@
 import { createClient } from '@supabase/supabase-js';
+import { accountConfig } from './account-config.js';
 
 export function accountClient() {
-  const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = import.meta.env;
+  const url = import.meta.env.VITE_SUPABASE_URL || accountConfig.url;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || accountConfig.publishableKey;
   if (!url || !key?.startsWith('sb_publishable_')) return null;
-  return createClient(url, key, { auth: { detectSessionInUrl: false } });
+  return createClient(url, key);
+}
+
+const emailRedirectTo = 'https://hanairo.pages.dev/';
+
+export function takeAuthError() {
+  const url = new URL(location.href);
+  const hash = new URLSearchParams(url.hash.slice(1));
+  const params = hash.has('error_code') ? hash : url.searchParams;
+  if (!params.has('error_code')) return '';
+  const expired = params.get('error_code') === 'otp_expired';
+  if (params === hash) url.hash = '';
+  else for (const key of ['error', 'error_code', 'error_description']) url.searchParams.delete(key);
+  history.replaceState(history.state, '', url);
+  return expired ? 'That sign-in link expired. Request a new email below.' : 'That sign-in link could not be verified. Request a new email below.';
 }
 
 export function connectAccount(client, onSession) {
   client?.auth.onAuthStateChange((_event, session) => onSession(session?.user ?? null));
 }
 
-export function renderAccount(client, body, user) {
+export function renderAccount(client, body, user, authError = '') {
   if (!client) {
     const notice = document.createElement('p');
     notice.textContent = 'Online accounts are unavailable here. You can play as a guest.';
@@ -53,16 +69,17 @@ export function renderAccount(client, body, user) {
     const email = method === 'email';
     gate.innerHTML = `
       <section class="account-card">
-        <p>Sign in or create an account to save your flowers and stars, and chat with friends.</p>
+        <p>Sign in or create an account to save your flowers and stars, and join your friends’ leaderboard.</p>
         <div class="account-methods" role="group" aria-label="Sign-in method">
           <button type="button" class="secondary" data-method="email" aria-pressed="${email}">Email code</button>
           <button type="button" class="secondary" data-method="phone" aria-pressed="${!email}">Phone</button>
         </div>
         <form class="account-fields">
           ${verification ? `
-            <label>Confirmation code<input name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}"></label>
+            <p class="form-note" data-code-destination></p>
+            <label>Six-digit confirmation code<input class="account-code" name="code" required inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label>
             <button type="submit" class="primary">Verify code</button>
-            <button type="button" class="secondary" data-restart>Change ${email ? 'email' : 'phone number'}</button>` : email ? `
+            <button type="button" class="secondary" data-restart>Request a new code or change ${email ? 'email' : 'phone number'}</button>` : email ? `
             <label>Email address<input name="email" required type="email" autocomplete="email" placeholder="you@example.com"></label>
             <button type="submit" class="primary">Send email code</button>` : `
             <label>Phone number<input name="phone" required type="tel" autocomplete="tel" placeholder="+91 98765 43210"></label>
@@ -73,6 +90,8 @@ export function renderAccount(client, body, user) {
         </form>
         <p class="account-message" role="status"></p>
       </section>`;
+    const destination=gate.querySelector('[data-code-destination]');
+    if(destination)destination.textContent=`Enter the code sent to ${verification.email || verification.phone}.`;
     gate.querySelectorAll('[data-method]').forEach(option => option.addEventListener('click', () => {
       method = option.dataset.method;
       verification = null;
@@ -117,7 +136,7 @@ export function renderAccount(client, body, user) {
     try {
       const result = verification
         ? await client.auth.verifyOtp({ ...verification, token: fields.get('code').trim() })
-        : method === 'email' ? await client.auth.signInWithOtp({ email })
+        : method === 'email' ? await client.auth.signInWithOtp({ email, options: { emailRedirectTo } })
         : phoneSignup ? await client.auth.signUp({ phone, password, options: { channel: 'sms' } })
         : await client.auth.signInWithPassword({ phone, password });
       if (result.error) throw result.error;
@@ -126,15 +145,22 @@ export function renderAccount(client, body, user) {
         if (!gate.isConnected) return;
         render();
         gate.querySelector('.account-message').textContent = method === 'email'
-          ? 'Check your email for the confirmation code.' : 'Check your texts for the confirmation code.';
+          ? 'Check your email for the six-digit code.' : 'Check your texts for the six-digit code.';
         gate.querySelector('input').focus();
       }
     } catch (error) {
-      message.textContent = error.message || 'Could not sign in. Try again.';
+      const friendlyErrors = {
+        otp_expired: 'That code expired or was already used. Request a new code.',
+        over_email_send_rate_limit: 'Please wait a minute before requesting another email.',
+        email_address_not_authorized: 'Public email sign-up is waiting for an email sender to be configured.',
+        phone_provider_disabled: 'SMS sign-up is waiting for a messaging provider.'
+      };
+      message.textContent = friendlyErrors[error.code] || error.message || 'Could not sign in. Try again.';
     } finally {
       controls.forEach(control => { control.disabled = false; });
     }
   }
 
   render();
+  if (authError) gate.querySelector('.account-message').textContent = authError;
 }

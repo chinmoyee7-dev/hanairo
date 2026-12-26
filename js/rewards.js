@@ -13,11 +13,12 @@ const skySpots = [
 const laterFlowers = ['sunflower', 'tulip', 'cornflower', 'lavender', 'lily', 'daffodil'];
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
-export function createRewardView(world, getRewards, canSaveRewards) {
+export function createRewardView(world, getRewards, canSaveRewards, openAccount) {
   const view = document.getElementById('reward-world');
   const title = document.getElementById('reward-title');
   const count = document.getElementById('reward-count');
   const empty = document.getElementById('reward-empty');
+  const login = document.getElementById('reward-login');
   const items = document.getElementById('reward-items');
   const sky = document.getElementById('reward-sky');
   const pages = document.getElementById('reward-pages');
@@ -33,6 +34,7 @@ export function createRewardView(world, getRewards, canSaveRewards) {
   let type = 'flower';
   let page = 0;
   let swipe;
+  let friend;
 
   function isOpen() {
     return document.body.dataset.view === 'collection';
@@ -45,17 +47,19 @@ export function createRewardView(world, getRewards, canSaveRewards) {
   function render() {
     const garden = type === 'flower';
     const spots = garden ? gardenSpots : skySpots;
-    const entries = getRewards().filter(reward => reward.type === type)
+    const entries = (friend?.entries ?? getRewards()).filter(reward => reward.type === type)
       .sort((a, b) => b.date.localeCompare(a.date));
     const pageCount = Math.max(1, Math.ceil(entries.length / spots.length));
     page = Math.min(page, pageCount - 1);
     view.dataset.type = type;
     weatherButton.setAttribute('aria-label', garden ? 'Make it rain' : 'Make it snow');
-    title.textContent = garden ? 'My garden' : 'My sky';
+    title.textContent = friend ? `${friend.name}’s ${garden ? 'garden' : 'sky'}` : (garden ? 'My garden' : 'My sky');
     count.textContent = `${entries.length} ${type}${entries.length === 1 ? '' : 's'} collected`;
     empty.hidden = entries.length > 0;
-    empty.textContent = canSaveRewards() ? `Catch every task item in a day to earn a ${type}.`
-      : 'Sign in under My account to save your collection.';
+    empty.textContent = friend ? 'Nothing collected here yet.' : canSaveRewards()
+      ? `Catch every task item in a day to earn a ${type}.`
+      : 'Sign in to save your collection.';
+    if (login) login.hidden = Boolean(friend) || canSaveRewards();
     pages.hidden = pageCount === 1;
     pageLabel.textContent = `${page + 1} / ${pageCount}`;
     previous.disabled = page === 0;
@@ -82,7 +86,8 @@ export function createRewardView(world, getRewards, canSaveRewards) {
     drawSky();
   }
 
-  function open(kind) {
+  function open(kind, collection) {
+    friend = collection;
     type = kind;
     page = 0;
     document.body.dataset.view = 'collection';
@@ -94,6 +99,7 @@ export function createRewardView(world, getRewards, canSaveRewards) {
 
   function close() {
     swipe = undefined;
+    friend = undefined;
     clearWeather();
     delete document.body.dataset.view;
     world.inert = false;
@@ -143,6 +149,10 @@ export function createRewardView(world, getRewards, canSaveRewards) {
   });
 
   document.getElementById('reward-back').addEventListener('click', close);
+  login?.addEventListener('click', () => {
+    close();
+    openAccount();
+  });
   tabs.forEach(tab => tab.addEventListener('click', () => {
     if (type === tab.dataset.rewards) return;
     clearWeather();

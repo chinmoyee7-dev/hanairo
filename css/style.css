@@ -302,6 +302,78 @@ body[data-view=collection] .reward-world { transform: translateX(0); visibility:
 .reward-weather:focus-visible { outline-offset: -6px; }
 .reward-world .reward-header { pointer-events: none; }
 .reward-header button { pointer-events: auto; }
+
+.header-actions { display: flex; align-items: center; gap: clamp(5px, 1.4vw, 18px); }
+.header-actions #account-entry {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+  font-size: clamp(12px, 1.6vw, 16px);
+  padding-inline: clamp(7px, 1.3vw, 14px);
+  box-shadow: 0 3px 10px var(--shadow);
+}
+.reward-heading { grid-column: 2; }
+.reward-back {
+  position: absolute;
+  z-index: 3;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+  box-shadow: 0 3px 10px var(--shadow);
+}
+.reward-empty p { margin: 0 0 10px; }
+.player-directory, .social-directory { display: grid; gap: 8px; }
+.player-directory { margin-block: 8px 14px; }
+.player-directory h2 { margin: 0; }
+.player-directory [data-more] { justify-self: start; }
+.notification-list { padding-left: 22px; display: grid; gap: 10px; }
+.menu { max-height: calc(100dvh - 95px); overflow-y: auto; }
+.leaderboard, .ranking-list { display: grid; gap: 8px; }
+.ranking-list { margin: 0; padding: 0; list-style: none; }
+.ranking-row {
+  display: grid;
+  grid-template-columns: minmax(30px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.ranking-self { background: var(--soft); }
+.ranking-place, .ranking-total { color: var(--muted); }
+.leaderboard > button { justify-self: start; }
+.account-code { font-size: 24px; letter-spacing: .22em; text-align: center; }
+
+@media (max-width: 540px) {
+  .reward-heading { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .world:not(.catching) .mascot:not(.dragging) img { animation: mascot-playful-idle 5.8s ease-in-out infinite; }
+  .world:not(.catching) .mascot:not(.dragging) img.mascot-play { animation: mascot-play-hop .74s ease-in-out both; }
+}
+@keyframes mascot-playful-idle {
+  0%, 48%, 100% { transform: translate(0) rotate(0); }
+  13% { transform: translate(-3px, -4px) rotate(-4deg); }
+  30% { transform: translate(3px, -7px) rotate(4deg); }
+  63% { transform: translateY(-9px) rotate(-3deg) scale(1, 1.025); }
+  72% { transform: translateY(1px) rotate(2deg) scale(1.025, .975); }
+  83% { transform: translateY(-4px) rotate(3deg); }
+}
+@keyframes mascot-play-hop {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  16% { transform: scale(1.04, .96); }
+  43% { transform: translateY(-20px) rotate(-8deg); }
+  71% { transform: translateY(-9px) rotate(6deg); }
+  86% { transform: scale(1.035, .97); }
+}
 .weather-particles { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 .weather-particles i { position: absolute; left: var(--flake-left); top: -20px; opacity: 0; }
 [data-type=flower] .weather-particles i { width: 2px; height: calc(11px + var(--flake-size)); background: #4286b8; }
@@ -336,19 +408,13 @@ body[data-view=collection] .reward-world { transform: translateX(0); visibility:
 .social-profile { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .social-inline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .social-inline button { min-height: 43px; }
-.social-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; }
-.social-thread { min-width: 0; }
 .social-friends, .social-contact { display: grid; gap: 7px; }
 .social-contact { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .social-contact button { text-align: left; overflow-wrap: anywhere; }
 .social-contact small { color: var(--muted); overflow-wrap: anywhere; }
-.social-messages { display: grid; align-content: start; gap: 7px; height: min(280px, 32dvh); overflow-y: auto; padding: 8px; }
-.message { max-width: 84%; justify-self: start; padding: 8px 10px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; }
-.message.mine { justify-self: end; background: var(--surface); border: 1px solid var(--line); }
-.message time { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
 .social-earlier { min-height: 38px; }
 .social-panel > button { justify-self: start; }
 @media (max-width: 620px) {
-  .social-layout, .social-profile { grid-template-columns: 1fr; }
+  .social-profile { grid-template-columns: 1fr; }
   .social-inline button { padding-inline: 9px; }
 }

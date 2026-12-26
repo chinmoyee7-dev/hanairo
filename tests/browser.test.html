@@ -24,7 +24,7 @@
       <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="/assets/world/sprites/mascot.png" alt=""><span id="mascot-name" class="mascot-name" hidden></span></button>
       <div id="catch-controls" class="catch-controls" role="status" hidden><span id="catch-attempt"></span><span>Drag your mascot or use the arrow keys</span></div>
       <button class="collection-link" id="collection-link" aria-label="Open reward collection" aria-controls="reward-world"><canvas id="collection-icon" width="144" height="92" aria-hidden="true"></canvas><span id="collection-label">My garden · 0</span></button>
-      <nav id="menu" class="menu" aria-label="Hanairo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button><button data-open="account">My account</button></nav>
+      <nav id="menu" class="menu" aria-label="Hanairo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button><button data-open="leaderboard">Leaderboard</button><button data-open="notifications">Notifications</button></nav><button id="account-entry" data-open="account">Log in / Sign up</button>
       <div id="toast" class="toast" role="status" hidden></div>
     </main>
     <section id="reward-world" class="reward-world" data-type="flower" aria-labelledby="reward-title" inert>
@@ -203,11 +203,51 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
  check(el('reward-title').textContent==='My sky'&&el('reward-items').children.length===1,'The star bunch opens the night collection directly');
  el('reward-back').click();
  check(!el('world').inert,'Tasks returns to the task scene');
- el('menu-toggle').click();
- document.querySelector('[data-open=account]').click();
- check(el('panel-title').textContent==='My account','My account opens from the menu');
+ el('account-entry').click();
+ check(el('panel-title').textContent==='My account','My account opens from the main screen');
  check(el('panel-content').textContent.includes('guest'),'Local play is available without logging in');
  el('close-panel').click();
+ el('menu-toggle').click();
+ document.querySelector('[data-open=notifications]').click();
+ check(el('panel-title').textContent==='Notifications','Notifications opens from the hamburger menu');
+ el('close-panel').click();
+
+ const {renderAccount}=await import('/js/account.js');
+ const requests=[];
+ const fakeClient={auth:{
+   signInWithOtp:async values=>{requests.push(values);return {data:{session:null}};},
+   verifyOtp:async values=>{requests.push(values);return {error:{code:'otp_expired'}};}
+ }};
+ const otpTest=document.createElement('div');
+ document.body.append(otpTest);
+ renderAccount(fakeClient,otpTest,null);
+ otpTest.querySelector('[name=email]').value='player@example.com';
+ otpTest.querySelector('form').requestSubmit();
+ check(await until(()=>otpTest.querySelector('[name=code]')),'Email sign-in reveals a six-digit code field');
+ check(requests[0].email==='player@example.com'&&requests[0].options.emailRedirectTo==='https://hanairo.pages.dev/','Email goes to the address entered and uses the Hanairo redirect');
+ otpTest.querySelector('[name=code]').value='123456';
+ otpTest.querySelector('form').requestSubmit();
+ check(await until(()=>otpTest.querySelector('[role=status]').textContent.includes('expired')),'Expired codes show a retry message');
+ check(requests[1].token==='123456'&&requests[1].email==='player@example.com','The code is verified against the original email');
+ otpTest.querySelector('[data-restart]').click();
+ check(Boolean(otpTest.querySelector('[name=email]')),'A player can request a new code');
+ otpTest.remove();
+ const {createFriends}=await import('/js/friends.js');
+ const samplePlayers=[
+   {id:'self',display_name:'You',flower_count:2,star_count:1},
+   {id:'friend-a',display_name:'Ari',flower_count:4,star_count:2},
+   {id:'friend-b',display_name:'Kai',flower_count:1,star_count:2}
+ ];
+ const fakeFriends=createFriends({from:()=>({
+   upsert:async()=>({data:null}),
+   select:async()=>({data:samplePlayers})
+ })});
+ const ranking=document.createElement('div');
+ document.body.append(ranking);
+ await fakeFriends.leaderboard(ranking,'self','You',()=>{},()=>{});
+ const positions=[...ranking.querySelectorAll('.ranking-row')].map(row=>row.value);
+ check(positions.join(',')==='1,2,2'&&ranking.querySelector('.ranking-self').textContent.includes('You'),'Leaderboard ranks total rewards and shares tied positions');
+ ranking.remove();
 
  el('task-summary').click();
  const recentRows=el('task-list').querySelectorAll('.task-row:not([hidden])');

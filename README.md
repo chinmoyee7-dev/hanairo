@@ -6,7 +6,7 @@ Run `npm run build` to generate the static site in `dist/`. Use `npm run preview
 
 Tap an unnumbered flower or star to create a task, even after you finish for the day. Tap a numbered one, confirm completion, and move your mascot with a drag or the arrow keys to catch it. A miss gives you one automatic retry. A second miss completes the task without collecting the item. Finish catching the day’s task items in Day or Night theme to earn a flower or a star. Each theme can award one reward per day. Open **My mascot** to choose and name a companion, or use **Sound** to control the wind and collection sounds.
 
-Tasks and preferences stay in this browser. You can play as a guest. Open **My account** to sign in, create an account, or log out. Earned flowers and stars are saved only while signed in and sync to your account when online. Signed-in players can share reward totals with accepted friends and send private messages.
+Tasks and preferences stay in this browser. You can play as a guest. Use **Log in / Sign up** on the main screen, or **My account** to log out. Earned flowers and stars are saved only while signed in and sync to your account when online.
 
 Completed tasks disappear from the task list 24 hours after completion. Their activity history and earned rewards stay saved.
 
@@ -16,14 +16,14 @@ Tap the upper sky in the garden for rain or in the star collection for snow. Ach
 
 ## Online accounts
 
-1. Apply the SQL migration in `supabase/migrations/` to a dedicated Supabase project.
-2. Enable email authentication and set the Magic Link and Confirm Signup email templates to include `{{ .Token }}` so users receive a code. Configure custom SMTP for delivery to players.
-3. Enable phone authentication and confirmation, connect an SMS provider, and set the backend password policy to a minimum of eight characters with digits and symbols.
-4. Copy `.env.example` to `.env.local` and set the project URL and publishable key. Restart Vite. Production builds need the same two environment variables at build time.
+1. Apply the migrations in `supabase/migrations/` to the Supabase project.
+2. Set the [Supabase Site URL](https://supabase.com/dashboard/project/qtguxijvecdalavfgjgi/auth/url-configuration) to `https://hanairo.pages.dev/`.
+3. In [Authentication email settings](https://supabase.com/dashboard/project/qtguxijvecdalavfgjgi/auth/templates), use `supabase/templates/email-code.html` for both **Confirm signup** and **Magic link**. Set the subject to **Your Hanairo sign-in code** and configure custom SMTP using a verified sender.
+4. Enable phone confirmation, connect an SMS provider, and set the password policy to a minimum of eight characters with digits and a special character.
 
-This workspace keeps its Supabase connection in `.env.online.local`. Run `npm run dev -- --mode online` to enable **My account** locally. Deployments built from GitHub Actions read the two Vite settings from repository variables.
+Vite uses Hanairo’s public browser configuration by default. To point the app at a different Supabase project, copy `.env.example` to `.env.local` and set that project’s URL and publishable key. Keep provider credentials in Supabase.
 
-The first signed-in account can adopt existing local progress on the same site address. Later accounts use separate progress. Friends connect by sharing a friend code, and chat and reward totals are available once the request is accepted.
+The first signed-in account can adopt existing local progress on the same site address. Later accounts use separate progress. Players can discover other signed-in players by display name or share a friend code. Accepted friends can visit each other’s Garden and Sky and see their positions on the leaderboard. Positions use total flowers and stars, and tied players share a rank. Notifications show incoming friend requests and task reminders.
 
 Run `npm test` for the logic tests. Visit `/tests/browser.test.html` on the Vite dev server for the browser integration checks, which use separate test storage. Rebuild source-derived sprites on Windows with `powershell -File scripts/extract-assets.ps1`.
 
