@@ -1,12 +1,21 @@
 import * as C from './core.js';
 import * as A from './world.js';
 import { createRewardView } from './rewards.js';
+import { accountClient, connectAccount } from './account.js';
+import { createFriends } from './friends.js';
 
 (function(){
   'use strict';
-  const $=id=>document.getElementById(id),KEY=document.documentElement.dataset.storageKey||'pailo-v1';
-  let state;try{state=C.normalize(JSON.parse(localStorage.getItem(KEY)||'null'));}catch{state=C.blank();}
-  let today=C.dateKey(),menuOpen=false,panelName='',filterDate=today,editing=null,selectedTask=null,fall=null,mascotX=.5,skyPage=0,toastTimer,audioContext;
+  const $=id=>document.getElementById(id),testStorageKey=document.documentElement.dataset.storageKey;
+  const KEY=testStorageKey||'pailo-v1';
+  const backend=testStorageKey?null:accountClient();
+  const friends=createFriends(backend);
+  let activeUser=null,storageKey=KEY,state=backend?C.blank():loadProgress(KEY);
+  function loadProgress(key){
+    try{return C.normalize(JSON.parse(localStorage.getItem(key)||'null'));}
+    catch{return C.blank();}
+  }
+  let today=C.dateKey(),menuOpen=false,panelName='',filterDate=today,editing=null,selectedTask=null,fall=null,mascotX=.5,skyPage=0,toastTimer,taskExpiryTimer,audioContext;
   const world=$('world'),panel=$('panel'),confirm=$('confirm'),sprites=$('sprites'),mascot=$('mascot'),menu=$('menu');
   const rewards=createRewardView(world,()=>Object.values(state.rewards));
   const mascotImage=$('mascot-image'),sky=$('sky'),collectionIcon=$('collection-icon');
@@ -18,13 +27,13 @@ import { createRewardView } from './rewards.js';
   };
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
   const button=(label,cls,fn)=>{const b=node('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch{toast('Progress could not be saved on this device.');}};
+  const save=()=>{if(backend&&!activeUser)return;try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{toast('Progress could not be saved on this device.');}};
   const toast=text=>{const t=$('toast');t.textContent=text;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3800);};
   const wind=$('wind');
   wind.volume=.16;
   let audioActivated=false;
   function syncWind(){
-    if(!state.sound||document.hidden){wind.pause();return;}
+    if((backend&&!activeUser)||!state.sound||document.hidden){wind.pause();return;}
     if(audioActivated&&wind.paused)wind.play().catch(()=>{});
   }
   for(const event of ['click','keydown'])document.addEventListener(event,input=>{
@@ -128,7 +137,7 @@ import { createRewardView } from './rewards.js';
   mascot.addEventListener('pointermove',e=>{if(drag)setMascot((e.clientX-world.getBoundingClientRect().left)/world.clientWidth);});
   function finishDrag(){drag=false;mascot.classList.remove('dragging');}
   for(const event of ['pointerup','pointercancel','lostpointercapture'])mascot.addEventListener(event,finishDrag);
-  window.addEventListener('keydown',e=>{if(rewards.isOpen()){if(e.key==='Escape'){e.preventDefault();rewards.close();}return;}if(panel.open||confirm.open)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setMascot(mascotX+(e.key==='ArrowLeft'?-.045:.045));}});
+  window.addEventListener('keydown',e=>{if(backend&&!activeUser)return;if(rewards.isOpen()){if(e.key==='Escape'){e.preventDefault();rewards.close();}return;}if(panel.open||confirm.open)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setMascot(mascotX+(e.key==='ArrowLeft'?-.045:.045));}});
   function startFall(task,source){
     if(fall)return;
     const rect=source?.getBoundingClientRect(),wr=world.getBoundingClientRect();
@@ -181,6 +190,7 @@ import { createRewardView } from './rewards.js';
     const badges=C.unlock(state,today);
     save();
     sound('catch');
+    if(result?.reward)publishCounts();
     toast(result?.reward?`All tasks done! One ${result.reward.type} added to your collection.`:'Task collected!');
     if(badges.length)setTimeout(()=>toast('Badge unlocked: '+badges.join(', ')),4000);
     render();
@@ -205,9 +215,15 @@ import { createRewardView } from './rewards.js';
     if(fall){toast('Collect the falling item first.');return;}
     toggleMenu(false);
     rewards.open(state.theme==='night'?'star':'flower');
-  });$('close-panel').addEventListener('click',()=>panel.close());panel.addEventListener('close',()=>{panelName='';editing=null;});
-  function openPanel(name){if(fall){toast('Collect the falling item first.');return;}toggleMenu(false);renderPanel(name);if(!panel.open)panel.showModal();}
-  function renderPanel(name){panelName=name;const body=$('panel-content');body.replaceChildren();panel.classList.toggle('wide',['heatmap','achievements'].includes(name));$('panel-title').textContent={tasks:'Create task',sound:'Sound',theme:'Theme',mascot:'My mascot',heatmap:'Activity heat map',achievements:'Your achievements',friends:'Friends'}[name];const handler={tasks:renderTasks,sound:renderSound,theme:renderTheme,mascot:renderMascotPanel,heatmap:renderHeatmap,achievements:renderAchievements,friends:renderFriends}[name];handler?.(body);}
+  });$('close-panel').addEventListener('click',()=>panel.close());panel.addEventListener('close',()=>{
+    if(panel.open)return;
+    clearTimeout(taskExpiryTimer);
+    friends.close();
+    panelName='';
+    editing=null;
+  });
+  function openPanel(name){if(backend&&!activeUser)return;if(fall){toast('Collect the falling item first.');return;}toggleMenu(false);renderPanel(name);if(!panel.open)panel.showModal();}
+  function renderPanel(name){clearTimeout(taskExpiryTimer);friends.close();panelName=name;const body=$('panel-content');body.replaceChildren();panel.classList.toggle('wide',['heatmap','achievements','friends'].includes(name));$('panel-title').textContent={tasks:'Create task',sound:'Sound',theme:'Theme',mascot:'My mascot',heatmap:'Activity heat map',achievements:'Your achievements',friends:'Friends'}[name];const handler={tasks:renderTasks,sound:renderSound,theme:renderTheme,mascot:renderMascotPanel,heatmap:renderHeatmap,achievements:renderAchievements,friends:renderFriends}[name];handler?.(body);}
   function renderMascotPanel(body){
     const form=node('form','mascot-form');
     const options=node('fieldset','mascot-options');
@@ -243,21 +259,248 @@ import { createRewardView } from './rewards.js';
     });
     body.append(form);
   }
-  function renderTasks(body){body.append($('task-form').content.cloneNode(true));const form=$('add-task'),date=form.elements.date;date.value=filterDate;const filter=$('task-date-filter');filter.value=filterDate;filter.addEventListener('change',()=>{filterDate=filter.value||today;date.value=filterDate;editing=null;renderPanel('tasks');});if(editing){const t=state.tasks.find(t=>t.id===editing);if(t){for(const key of ['title','date','time','reminder'])form.elements[key].value=t[key]||'';form.querySelector('button[type=submit]').textContent='Save task';form.append(button('Cancel edit','secondary',()=>{editing=null;renderPanel('tasks');}));}}
-    form.addEventListener('submit',e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));f.title=f.title.trim();if(!f.title){toast('Enter a task title.');return;}if(f.reminder!==''&&!f.time){toast('Choose a time for the reminder.');return;}if(editing){C.editTask(state,editing,f);editing=null;}else C.addTask(state,f);filterDate=f.date;save();sound();render();renderPanel('tasks');toast('Task saved.');});const list=$('task-list'),tasks=C.taskDate(state,filterDate);if(!tasks.length){list.append(node('p','empty','No tasks for this date. Add your first goal.'));return;}for(const t of tasks){const row=node('div',`task-row ${t.status}`),info=node('div','task-info'),actions=node('div','task-actions');row.append(node('span','task-index',String(t.number)));info.append(node('div','task-name',t.title),node('div','task-meta',[t.time||'Any time',t.status==='done'?'Collected':t.status==='missed'?'Completed · both catches missed':t.status==='ready'?'Ready to collect':'To do'].join(' · ')));row.append(info);if(t.status==='open'){actions.append(button('Edit','',()=>{editing=t.id;renderPanel('tasks');}));const del=button('×','',()=>{if(window.confirm(`Delete "${t.title}"?`)){C.remove(state,t.id);save();render();renderPanel('tasks');}});del.setAttribute('aria-label','Delete '+t.title);actions.append(del);}if(t.date===today&&(t.status==='open'||t.status==='ready')){const play=button('Go','',()=>{panel.close();const active=activeTasks();skyPage=Math.floor(Math.max(0,active.findIndex(x=>x.id===t.id))/taskSpots.length);renderSprites();const b=[...sprites.children].find(e=>e.dataset.task===t.id);b?.click();});play.setAttribute('aria-label','Open task '+t.number);actions.append(play);}row.append(actions);list.append(row);}}
+  function renderTasks(body){
+    body.append($('task-form').content.cloneNode(true));
+    const form=$('add-task'),date=form.elements.date,filter=$('task-date-filter');
+    date.value=filterDate;
+    filter.value=filterDate;
+    filter.addEventListener('change',()=>{
+      filterDate=filter.value||today;
+      editing=null;
+      renderPanel('tasks');
+    });
+    const taskToEdit=editing&&state.tasks.find(task=>task.id===editing);
+    if(taskToEdit){
+      for(const key of ['title','date','time','reminder'])form.elements[key].value=taskToEdit[key]||'';
+      form.querySelector('button[type=submit]').textContent='Save task';
+      form.append(button('Cancel edit','secondary',()=>{editing=null;renderPanel('tasks');}));
+    }
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      const fields=Object.fromEntries(new FormData(form));
+      fields.title=fields.title.trim();
+      if(!fields.title){toast('Enter a task title.');return;}
+      if(fields.reminder!==''&&!fields.time){toast('Choose a time for the reminder.');return;}
+      if(editing){
+        C.editTask(state,editing,fields);
+        editing=null;
+      }else{
+        C.addTask(state,fields);
+      }
+      filterDate=fields.date;
+      save();
+      sound();
+      render();
+      renderPanel('tasks');
+      toast('Task saved.');
+    });
+
+    const list=$('task-list');
+    for(const task of C.taskDate(state,filterDate)){
+      const row=node('div',`task-row ${task.status}`);
+      const info=node('div','task-info'),actions=node('div','task-actions');
+      const status={done:'Collected',missed:'Completed · both catches missed',ready:'Ready to collect',open:'To do'};
+      const expiresAt=C.taskListExpiresAt(task);
+      if(expiresAt!==null)row.dataset.expiresAt=expiresAt;
+      info.append(
+        node('div','task-name',task.title),
+        node('div','task-meta',[task.time||'Any time',status[task.status]].join(' · '))
+      );
+      row.append(node('span','task-index',String(task.number)),info,actions);
+      if(task.status==='open'){
+        actions.append(button('Edit','',()=>{editing=task.id;renderPanel('tasks');}));
+        const del=button('×','',()=>{
+          if(!window.confirm(`Delete "${task.title}"?`))return;
+          C.remove(state,task.id);
+          save();
+          render();
+          renderPanel('tasks');
+        });
+        del.setAttribute('aria-label','Delete '+task.title);
+        actions.append(del);
+      }
+      if(task.date===today&&(task.status==='open'||task.status==='ready')){
+        const play=button('Go','',()=>{
+          panel.close();
+          const index=activeTasks().findIndex(active=>active.id===task.id);
+          skyPage=Math.floor(Math.max(0,index)/taskSpots.length);
+          renderSprites();
+          const sprite=[...sprites.children].find(element=>element.dataset.task===task.id);
+          sprite?.click();
+        });
+        play.setAttribute('aria-label','Open task '+task.number);
+        actions.append(play);
+      }
+      list.append(row);
+    }
+    list.append(node('p','empty','No tasks to show for this date.'));
+    refreshTaskListVisibility(list);
+  }
+  function refreshTaskListVisibility(list){
+    clearTimeout(taskExpiryTimer);
+    const now=Date.now();
+    let nextExpiry=Infinity;
+    let hasVisibleTasks=false;
+    for(const row of list.querySelectorAll('.task-row')){
+      const expiry=row.dataset.expiresAt===undefined?Infinity:Number(row.dataset.expiresAt);
+      row.hidden=expiry<=now;
+      if(!row.hidden){
+        hasVisibleTasks=true;
+        nextExpiry=Math.min(nextExpiry,expiry);
+      }
+    }
+    list.querySelector('.empty').hidden=hasVisibleTasks;
+    if(Number.isFinite(nextExpiry)){
+      taskExpiryTimer=setTimeout(()=>refreshTaskListVisibility(list),Math.min(nextExpiry-now,2147483647));
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&panel.open&&panelName==='tasks')refreshTaskListVisibility($('task-list'));
+  });
   function renderSound(body){const row=node('div','setting-row'),toggle=button(state.sound?'On':'Off','toggle',()=>{state.sound=!state.sound;save();syncWind();if(state.sound)sound();render();renderPanel('sound');});toggle.setAttribute('aria-pressed',String(state.sound));row.append(node('span','','Wind and collection sounds'),toggle);body.append(row);}
   function renderTheme(body){const grid=node('div','theme-options');for(const t of ['day','night']){const b=button('',`theme-card${state.theme===t?' selected':''}`,()=>{state.theme=t;save();render();renderPanel('theme');});b.setAttribute('aria-pressed',String(state.theme===t));b.append(node('span',`theme-swatch ${t==='day'?'sun-swatch':'night-swatch'}`,t==='day'?'☀':'✦'),node('span','',t==='day'?'Day':'Night'));grid.append(b);}body.append(grid);}
   function stat(label,value){const e=node('div','stat');e.append(node('strong','',String(value)),node('small','',label));return e;}
-  function renderAchievements(body){C.unlock(state,today);save();const groups=C.badgeDefinitions();for(const g of groups){const section=node('section','badge-group');section.append(node('h2','',g.title));const grid=node('div','badge-grid');g.thresholds.forEach((n,i)=>{const unlocked=state.badges[`${g.key}-${n}`],card=node('div',`badge-card${unlocked?'':' locked'}`),art=node('div','badge-art');art.style.backgroundImage=`url("assets/badges/${g.sheet}.png")`;art.style.backgroundPositionX=['7%','50%','93%'][i];art.setAttribute('role','img');art.setAttribute('aria-label',g.label(n)+' badge');card.append(art,node('span','',g.label(n)),node('small','',unlocked?`Earned ${unlocked}`:'Locked'));grid.append(card);});section.append(grid);body.append(section);}}
-  function renderHeatmap(body){const open=C.streak(state.visits,today),done=C.streak(C.rewardDates(state),today),total=state.tasks.filter(t=>t.status==='done').length;const stats=node('div','stats');stats.append(stat('Tasks collected',total),stat('Opening streak',open.current),stat('Perfect day streak',done.current));body.append(stats,node('p','form-note',`Longest opening streak: ${open.longest} days · Longest perfect streak: ${done.longest} days`));const scroller=node('div','heat-scroll'),grid=node('div','heat-grid'),detail=node('p','heat-detail','Choose a day to see its activity.');let start=C.shiftDate(today,-364);const weekDay=new Date(start+'T12:00').getDay();start=C.shiftDate(start,-weekDay);for(let i=0;i<371;i++){const date=C.shiftDate(start,i),s=C.stats(state,date),future=date>today;const b=button('','heat-cell',()=>detail.textContent=`${date}: ${s.done} of ${s.total} tasks collected${C.hasDailyReward(state,date)?' · Daily reward earned':''}`);b.dataset.level=String(Math.min(4,s.done));b.title=`${date}: ${s.done} completed`;b.setAttribute('aria-label',b.title);if(future){b.disabled=true;b.style.visibility='hidden';}grid.append(b);}scroller.append(grid);body.append(scroller);const legend=node('div','heat-legend');legend.append(node('span','','Less'));for(let i=0;i<5;i++){const cell=node('i','heat-cell');cell.dataset.level=String(i);legend.append(cell);}legend.append(node('span','','More'));body.append(legend,detail);}
-  function renderFriends(body){const profile=node('div','friend-profile'),im=node('img');im.src='assets/logo.png';im.alt='';const label=node('label','','Your display name'),input=node('input');input.maxLength=40;input.value=state.profile;input.placeholder='Name';input.addEventListener('change',()=>{state.profile=input.value.trim();save();});label.append(input);profile.append(im,label);body.append(profile);const note=node('div','friends-notice');note.append(node('strong','','Online friends are not connected'),node('p','','Your local profile is saved. Username search, friend requests and shared collections require an authenticated server. No requests are sent from this offline version.'));body.append(note);}
-  function reminders(){updateDate();const now=Date.now();for(const t of state.tasks){if(t.status!=='open'||!t.time||t.reminder===''||state.reminded[t.id])continue;const at=new Date(t.date+'T'+t.time).getTime()-Number(t.reminder)*60000;if(now>=at&&now-at<3600000){state.reminded[t.id]=true;save();sound();toast(`Reminder: ${t.title}`);}}}
+  function renderAchievements(body){C.unlock(state,today);save();const groups=C.badgeDefinitions(state.theme);for(const g of groups){const section=node('section','badge-group');section.append(node('h2','',g.title));const grid=node('div','badge-grid');g.thresholds.forEach((n,i)=>{const unlocked=state.badges[`${g.key}-${n}`],card=node('div',`badge-card${unlocked?'':' locked'}`),art=node('div','badge-art');art.style.backgroundImage=`url("assets/badges/${g.sheet}.png")`;art.style.backgroundPositionX=['7%','50%','93%'][i];art.setAttribute('role','img');art.setAttribute('aria-label',g.label(n)+' badge');card.append(art,node('span','',g.label(n)),node('small','',unlocked?`Earned ${unlocked}`:'Locked'));grid.append(card);});section.append(grid);body.append(section);}}
+  function renderHeatmap(body){
+    const open=C.streak(state.visits,today),done=C.streak(C.rewardDates(state),today);
+    const totals=node('div','stats');
+    totals.append(stat('Tasks collected',state.tasks.filter(task=>task.status==='done').length),
+      stat('Opening streak',open.current),stat('Perfect day streak',done.current));
+    body.append(totals,node('p','form-note',`Longest opening streak: ${open.longest} days · Longest perfect streak: ${done.longest} days`));
+
+    const [year,month]=today.split('-').map(Number);
+    const currentMonth=new Date(year,month-1,1,12);
+    let selectedMonth=currentMonth;
+    const formatMonth=new Intl.DateTimeFormat(undefined,{month:'short',year:'numeric'});
+    const formatDay=new Intl.DateTimeFormat(undefined,{dateStyle:'medium'});
+    const header=node('div','heat-month');
+    const title=node('h2');
+    title.setAttribute('aria-live','polite');
+    const previous=button('‹','secondary',()=>changeMonth(-1));
+    const next=button('›','secondary',()=>changeMonth(1));
+    previous.setAttribute('aria-label','Previous month');
+    next.setAttribute('aria-label','Next month');
+    header.append(previous,title,next);
+
+    const grid=node('div','heat-calendar');
+    const detail=node('p','heat-detail');
+    detail.setAttribute('aria-live','polite');
+    body.append(header,grid);
+    const legend=node('div','heat-legend');
+    legend.append(node('span','','Less'));
+    for(let level=0;level<5;level++){
+      const cell=node('i','heat-cell');
+      cell.dataset.level=level;
+      legend.append(cell);
+    }
+    legend.append(node('span','','More'));
+    body.append(legend,detail);
+
+    function changeMonth(offset){
+      selectedMonth=new Date(selectedMonth.getFullYear(),selectedMonth.getMonth()+offset,1,12);
+      renderMonth();
+      if(next.disabled&&document.activeElement===next)previous.focus();
+    }
+    function renderMonth(){
+      const start=C.dateKey(selectedMonth);
+      const days=new Date(selectedMonth.getFullYear(),selectedMonth.getMonth()+1,0,12).getDate();
+      const offset=selectedMonth.getDay();
+      next.disabled=selectedMonth>=currentMonth;
+      title.textContent=formatMonth.format(selectedMonth);
+      detail.textContent='Choose a day to see its activity.';
+      grid.replaceChildren();
+      for(const label of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])grid.append(node('span','heat-weekday',label));
+      for(let day=0;day<offset;day++)grid.append(node('span'));
+      for(let day=1;day<=days;day++){
+        const date=C.shiftDate(start,day-1);
+        const {done,total}=C.stats(state,date);
+        const label=formatDay.format(new Date(date+'T12:00:00'));
+        const summary=`${label}: ${done} of ${total} tasks collected`;
+        const cell=button(String(day),'heat-cell',()=>{
+          grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+          cell.setAttribute('aria-pressed','true');
+          detail.textContent=summary+(C.hasDailyReward(state,date)?' · Daily reward earned':'');
+        });
+        cell.dataset.level=Math.min(4,done);
+        cell.disabled=date>today;
+        cell.setAttribute('aria-label',summary);
+        cell.setAttribute('aria-pressed','false');
+        if(date===today)cell.setAttribute('aria-current','date');
+        grid.append(cell);
+      }
+    }
+    renderMonth();
+  }
+  function renderFriends(body){
+    if(!backend){
+      const label=node('label','','Your display name');
+      const input=node('input');
+      input.maxLength=40;
+      input.value=state.profile;
+      input.addEventListener('change',()=>{state.profile=input.value.trim();save();});
+      label.append(input);
+      body.append(label);
+    }
+    friends.open(body,activeUser?.id,state.profile);
+  }
+
+  function publishCounts(){
+    if(!activeUser)return;
+    const {id}=activeUser,counts=C.counts(state),name=state.profile;
+    setTimeout(()=>{
+      if(activeUser?.id===id)friends.publish(id,counts,name).catch(()=>{});
+    },0);
+  }
+
+  function changeAccount(user){
+    if(fall)clearFall();
+    if(rewards.isOpen())rewards.close();
+    if(confirm.open)confirm.close();
+    if(panel.open)panel.close();
+    toggleMenu(false);
+    friends.close();
+    clearTimeout(taskExpiryTimer);
+    clearTimeout(toastTimer);
+    $('toast').hidden=true;
+    panelName='';
+    editing=null;
+    selectedTask=null;
+    activeUser=user;
+    storageKey=user?`${KEY}:account:${user.id}`:KEY;
+    if(user){
+      try{
+        const original=localStorage.getItem(KEY);
+        const transferKey=`${KEY}:first-account`;
+        if(original&&!localStorage.getItem(transferKey)&&!localStorage.getItem(storageKey)){
+          localStorage.setItem(storageKey,original);
+          localStorage.setItem(transferKey,user.id);
+        }
+      }catch{}
+    }
+    state=user?loadProgress(storageKey):C.blank();
+    today=C.dateKey();
+    filterDate=today;
+    skyPage=0;
+    setMascot(.5);
+    if(user)markVisit();
+    renderMascot();
+    render();
+    syncWind();
+    publishCounts();
+  }
+
+  function reminders(){if(backend&&!activeUser)return;updateDate();const now=Date.now();for(const t of state.tasks){if(t.status!=='open'||!t.time||t.reminder===''||state.reminded[t.id])continue;const at=new Date(t.date+'T'+t.time).getTime()-Number(t.reminder)*60000;if(now>=at&&now-at<3600000){state.reminded[t.id]=true;save();sound();toast(`Reminder: ${t.title}`);}}}
   window.addEventListener('resize',()=>{A.renderSky(sky,state.theme);setMascot(mascotX);});
   window.addEventListener('pailo-art-ready',()=>{
     A.renderSky(sky,state.theme);
     A.collection(collectionIcon,state.theme);
   });
-  markVisit();renderMascot();render();setInterval(reminders,15000);reminders();
+  if(!backend)markVisit();
+  renderMascot();
+  render();
+  connectAccount(backend,$('account-gate'),changeAccount);
+  setInterval(reminders,15000);
+  reminders();
 })();
 
 

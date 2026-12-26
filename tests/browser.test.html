@@ -36,6 +36,8 @@
         <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
         <div class="reward-hill"></div>
       </div>
+      <button type="button" id="reward-weather" class="reward-weather" aria-label="Make it rain"></button>
+      <div id="weather-particles" class="weather-particles" aria-hidden="true"></div>
       <header class="reward-header">
         <button type="button" id="reward-back" class="reward-control"><span aria-hidden="true">←</span> Tasks</button>
         <div class="reward-heading">
@@ -143,11 +145,20 @@ window.addEventListener('load',()=>{
  check(document.body.dataset.view==='collection'&&el('world').inert,'The flower bunch opens the full-screen garden');
  check(el('reward-title').textContent==='My garden'&&el('reward-items').querySelectorAll('img').length===1,'Garden displays the earned flower');
  check(document.activeElement===el('reward-title'),'Focus moves to the collection heading');
+ el('reward-weather').click();
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)check(el('weather-particles').childElementCount===32,'Garden touch triggers rain');
  document.querySelector('[data-rewards=star]').click();
  check(el('reward-title').textContent==='My sky'&&!el('reward-empty').hidden,'The sky shows its own collection and empty state');
+ el('reward-weather').click();
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)check(getComputedStyle(el('weather-particles').firstElementChild).animationName==='soft-snow','Night sky touch triggers snow');
  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
  check(!el('world').inert&&el('reward-world').inert&&document.activeElement===el('collection-link'),'Escape returns focus to the task scene');
-el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();document.querySelectorAll('.theme-card')[1].click();check(document.body.dataset.theme==='night','Night theme switches');check(el('collection-label').textContent.endsWith('0'),'No duplicate star reward');el('close-panel').click();await checkEmptySprites('stars');el('menu-toggle').click();document.querySelector('[data-open="achievements"]').click();check(document.querySelectorAll('.badge-card').length===12,'All 12 badge assets render');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="heatmap"]').click();check(document.querySelectorAll('.heat-grid .heat-cell').length===371,'Heatmap contains calendar cells');
+el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();document.querySelectorAll('.theme-card')[1].click();check(document.body.dataset.theme==='night','Night theme switches');check(el('collection-label').textContent.endsWith('0'),'No duplicate star reward');el('close-panel').click();await checkEmptySprites('stars');el('menu-toggle').click();document.querySelector('[data-open="achievements"]').click();check(document.querySelectorAll('.badge-card').length===9&&el('panel-content').textContent.includes('Stars collected')&&!el('panel-content').textContent.includes('Flowers planted'),'Night achievements show only star collection badges');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="heatmap"]').click();check(document.querySelectorAll('.heat-calendar .heat-cell').length===new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate(),'Heatmap shows the current month');
+ const currentMonth=document.querySelector('.heat-month h2').textContent;
+ document.querySelector('[aria-label="Previous month"]').click();
+ check(document.querySelector('.heat-month h2').textContent!==currentMonth,'Heatmap moves to the previous month');
+ document.querySelector('[aria-label="Next month"]').click();
+ check(document.querySelector('.heat-month h2').textContent===currentMonth,'Heatmap returns to this month');
  el('close-panel').click();
  el('sprites').firstElementChild.click();
  form=el('add-task');
@@ -181,6 +192,20 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
  check(el('reward-title').textContent==='My sky'&&el('reward-items').children.length===1,'The star bunch opens the night collection directly');
  el('reward-back').click();
  check(!el('world').inert,'Tasks returns to the task scene');
+ el('task-summary').click();
+ const recentRows=el('task-list').querySelectorAll('.task-row:not([hidden])');
+ check(recentRows.length===3,'Recent completions remain in the task list');
+ el('add-task').elements.title.value='Unsubmitted draft';
+ const realNow=Date.now;
+ try{
+   Date.now=()=>realNow()+86400000;
+   document.dispatchEvent(new Event('visibilitychange'));
+   check(el('task-list').querySelectorAll('.task-row:not([hidden])').length===0,'Completed rows disappear after 24 hours');
+   check(el('add-task').elements.title.value==='Unsubmitted draft','Expiry preserves the task form draft');
+   check(el('task-summary').textContent==='3 of 3 tasks'&&el('collection-label').textContent==='My sky · 1','Expiry preserves progress and rewards');
+ }finally{Date.now=realNow;}
+ el('close-panel').click();
+
 
  document.title='Pailo QA PASS';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">PASS\n'+results.join('\n')+'</pre>';localStorage.removeItem('pailo-browser-test');sessionStorage.removeItem('qa-reloaded');}catch(e){document.title='Pailo QA FAIL';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">FAIL: '+e.message+'\n'+results.join('\n')+'</pre>';}})();
 });

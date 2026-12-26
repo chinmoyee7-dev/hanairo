@@ -16,6 +16,7 @@ Full-viewport pixel-art world, not a generic dashboard. The logo sits at top lef
 - My mascot offers the original bunny plus dog, cat and panda cutouts. The selected mascot and optional name are saved locally.
 - Catch all of a day's task items to earn a permanent reward in the current theme. Each theme can award one reward per day.
 - The reward bunch slides the task scene left to reveal a full-screen collection. Earned flowers sway on the rounded green hill, and earned stars drift in the night sky. Garden and Sky can be opened independently of the task theme. Heat map, achievements and settings open in panels.
+- Tapping the upper part of a collection brings light rain in the garden or snow in the sky. The heat map shows one calendar month at a time. Collection milestones use combined reward progress and display the artwork for the current theme.
 - Mobile: use a compact header, smaller sprites and scrollable panels. Maintain touch targets and accessible focus.
 
 ## Asset usage

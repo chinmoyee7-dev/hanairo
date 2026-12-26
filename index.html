@@ -7,6 +7,7 @@
   <script type="module" src="/js/app.js"></script>
 </head>
 <body data-theme="day">
+  <div id="account-gate" class="account-gate" hidden></div>
   <audio id="wind" src="/assets/audio/breeze.wav" preload="none" loop></audio>
   <div class="scene-viewport">
     <main class="world" id="world" aria-label="Pailo task world">
@@ -36,6 +37,8 @@
         <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
         <div class="reward-hill"></div>
       </div>
+      <button type="button" id="reward-weather" class="reward-weather" aria-label="Make it rain"></button>
+      <div id="weather-particles" class="weather-particles" aria-hidden="true"></div>
       <header class="reward-header">
         <button type="button" id="reward-back" class="reward-control"><span aria-hidden="true">←</span> Tasks</button>
         <div class="reward-heading">

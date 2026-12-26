@@ -52,4 +52,16 @@ assert.equal(C.collect(sharedDay,anotherNight.id,day).reward,null);
 const reloaded=C.normalize(JSON.parse(JSON.stringify(sharedDay)));
 assert.deepEqual(C.counts(reloaded),{flower:1,star:1});
 assert.equal(C.hasDailyReward(reloaded,day),true);
+const finish='2026-12-25T14:30:00.000Z';
+const expiry=Date.parse('2026-12-26T14:30:00.000Z');
+assert.equal(C.taskListExpiresAt({status:'done',completedAt:finish}),expiry);
+assert.equal(C.taskListExpiresAt({status:'missed',completedAt:finish}),expiry);
+assert.equal(C.taskListExpiresAt({status:'ready',completedAt:finish}),null);
+assert.equal(C.taskListExpiresAt({status:'done'}),null);
+
+const legacyBadge=C.normalize({theme:'night',badges:{'flower-100':day}});
+assert.deepEqual(C.unlock(legacyBadge,day),[]);
+assert.equal(legacyBadge.badges['collection-100'],day);
+assert.equal(C.badgeDefinitions('night')[0].label(100),'100 stars');
+assert.equal(C.badgeDefinitions('day')[0].label(100),'100 flowers');
 console.log('Pailo logic tests passed.');

@@ -26,6 +26,10 @@ export function createRewardView(world, getRewards) {
   const next = document.getElementById('reward-next');
   const tabs = [...view.querySelectorAll('[data-rewards]')];
   const trigger = document.getElementById('collection-link');
+  const weatherButton = document.getElementById('reward-weather');
+  const weather = document.getElementById('weather-particles');
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let weatherTimer;
   let type = 'flower';
   let page = 0;
 
@@ -45,6 +49,7 @@ export function createRewardView(world, getRewards) {
     const pageCount = Math.max(1, Math.ceil(entries.length / spots.length));
     page = Math.min(page, pageCount - 1);
     view.dataset.type = type;
+    weatherButton.setAttribute('aria-label', garden ? 'Make it rain' : 'Make it snow');
     title.textContent = garden ? 'My garden' : 'My sky';
     count.textContent = `${entries.length} ${type}${entries.length === 1 ? '' : 's'} collected`;
     empty.hidden = entries.length > 0;
@@ -86,15 +91,38 @@ export function createRewardView(world, getRewards) {
   }
 
   function close() {
+    clearWeather();
     delete document.body.dataset.view;
     world.inert = false;
     trigger.focus({ preventScroll: true });
     view.inert = true;
   }
 
+  function clearWeather() {
+    clearTimeout(weatherTimer);
+    weather.replaceChildren();
+  }
+
+  weatherButton.addEventListener('click', () => {
+    clearWeather();
+    if (motion.matches) return;
+    const particles = document.createDocumentFragment();
+    for (let index = 0; index < 32; index++) {
+      const particle = document.createElement('i');
+      particle.style.setProperty('--flake-left', `${Math.random() * 100}%`);
+      particle.style.setProperty('--flake-delay', `${Math.random() * 1600}ms`);
+      particle.style.setProperty('--flake-duration', `${(type === 'flower' ? 850 : 2100) + Math.random() * 1250}ms`);
+      particle.style.setProperty('--flake-size', `${2 + Math.random() * 4}px`);
+      particles.append(particle);
+    }
+    weather.append(particles);
+    weatherTimer = setTimeout(clearWeather, 5100);
+  });
+
   document.getElementById('reward-back').addEventListener('click', close);
   tabs.forEach(tab => tab.addEventListener('click', () => {
     if (type === tab.dataset.rewards) return;
+    clearWeather();
     type = tab.dataset.rewards;
     page = 0;
     render();
