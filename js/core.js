@@ -1,4 +1,4 @@
-/* Pailo's pure state and reward rules. */
+/* Hanairo's pure state and reward rules. */
 const dateKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function shiftDate(key,delta){const [y,m,d]=key.split('-').map(Number);return dateKey(new Date(y,m-1,d+delta,12));}
 const mascotTypes=['bunny','dog','cat','panda'];
@@ -58,13 +58,13 @@ function rewardDay(s,date,theme=s.theme){
   s.rewards[key]=reward;
   return reward;
 }
-function collect(s,id,today=dateKey()){
+function collect(s,id,today=dateKey(),{awardReward=true}={}){
   const task=s.tasks.find(task=>task.id===id);
   if(!task||task.status!=='ready')return null;
   task.status='done';
   task.completedAt=new Date().toISOString();
   task.caughtAs=s.theme==='night'?'star':'flower';
-  return {task,reward:task.date===today?rewardDay(s,today):null};
+  return {task,reward:awardReward&&task.date===today?rewardDay(s,today):null};
 }
 function remove(s,id){const index=s.tasks.findIndex(t=>t.id===id&&t.status==='open');if(index<0)return false;s.tasks.splice(index,1);return true;}
 function recordVisit(s,date=dateKey()){if(!s.visits.includes(date))s.visits.push(date);}
@@ -93,4 +93,4 @@ function unlock(s,today=dateKey()){
   }
   return added;
 }
-export {dateKey,shiftDate,blank,normalize,mascotTypes,mascotNameLimit,normalizeMascot,taskDate,taskListExpiresAt,addTask,editTask,stats,confirm,catchLimit,missCatch,collect,rewardDay,hasDailyReward,rewardDates,remove,recordVisit,streak,counts,badgeDefinitions,unlock};
+export {dateKey,shiftDate,blank,normalize,normalizeRewards,mascotTypes,mascotNameLimit,normalizeMascot,taskDate,taskListExpiresAt,addTask,editTask,stats,confirm,catchLimit,missCatch,collect,rewardDay,hasDailyReward,rewardDates,remove,recordVisit,streak,counts,badgeDefinitions,unlock};

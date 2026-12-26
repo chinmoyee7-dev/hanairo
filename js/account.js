@@ -6,20 +6,54 @@ export function accountClient() {
   return createClient(url, key, { auth: { detectSessionInUrl: false } });
 }
 
-export function connectAccount(client, gate, onSession) {
-  if (!client) return;
-  const viewport = document.querySelector('.scene-viewport');
+export function connectAccount(client, onSession) {
+  client?.auth.onAuthStateChange((_event, session) => onSession(session?.user ?? null));
+}
+
+export function renderAccount(client, body, user) {
+  if (!client) {
+    const notice = document.createElement('p');
+    notice.textContent = 'Online accounts are unavailable here. You can play as a guest.';
+    body.append(notice);
+    return;
+  }
+  const gate = document.createElement('div');
+  gate.className = 'account-content';
+  body.append(gate);
+  if (user) {
+    const identity = document.createElement('p');
+    identity.textContent = user.email || user.phone || 'Signed in';
+    const detail = document.createElement('p');
+    detail.className = 'form-note';
+    detail.textContent = 'Earned flowers and stars are saved to this account.';
+    const logout = document.createElement('button');
+    logout.type = 'button';
+    logout.className = 'secondary';
+    logout.textContent = 'Log out';
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    logout.addEventListener('click', async () => {
+      logout.disabled = true;
+      try {
+        const {error} = await client.auth.signOut({scope: 'local'});
+        if (error) throw error;
+      } catch (error) {
+        status.textContent = error.message || 'Could not log out. Try again.';
+        logout.disabled = false;
+      }
+    });
+    gate.append(identity, detail, logout, status);
+    return;
+  }
   let method = 'email';
   let phoneSignup = false;
   let verification = null;
-  let sessionId;
 
   function render() {
     const email = method === 'email';
     gate.innerHTML = `
-      <section class="account-card" aria-labelledby="account-title">
-        <h1 id="account-title">Welcome to Pailo</h1>
-        <p>Sign in to send messages and share your collection with friends.</p>
+      <section class="account-card">
+        <p>Sign in or create an account to save your flowers and stars, and chat with friends.</p>
         <div class="account-methods" role="group" aria-label="Sign-in method">
           <button type="button" class="secondary" data-method="email" aria-pressed="${email}">Email code</button>
           <button type="button" class="secondary" data-method="phone" aria-pressed="${!email}">Phone</button>
@@ -89,6 +123,7 @@ export function connectAccount(client, gate, onSession) {
       if (result.error) throw result.error;
       if (needsCode && !result.data.session) {
         verification = method === 'email' ? { email, type: 'email' } : { phone, type: 'sms' };
+        if (!gate.isConnected) return;
         render();
         gate.querySelector('.account-message').textContent = method === 'email'
           ? 'Check your email for the confirmation code.' : 'Check your texts for the confirmation code.';
@@ -101,21 +136,5 @@ export function connectAccount(client, gate, onSession) {
     }
   }
 
-  gate.hidden = false;
-  viewport.inert = true;
-  gate.textContent = 'Opening Pailo…';
-  client.auth.onAuthStateChange((_event, session) => {
-    const id = session?.user.id || null;
-    if (id === sessionId) return;
-    sessionId = id;
-    verification = null;
-    phoneSignup = false;
-    onSession(session?.user || null);
-    viewport.inert = !session;
-    gate.hidden = Boolean(session);
-    if (!session) {
-      render();
-      gate.querySelector('input').focus({ preventScroll: true });
-    }
-  });
+  render();
 }

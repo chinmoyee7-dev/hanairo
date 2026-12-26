@@ -1,4 +1,5 @@
 .pailo-temp/
+.wrangler/
 .agents/skills/
 .DS_Store
 node_modules/

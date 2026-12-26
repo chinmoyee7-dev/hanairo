@@ -1,4 +1,4 @@
-# Pailo decisions
+# Hanairo decisions
 
 - Use vanilla HTML, CSS and JavaScript. One static application with accessible panels, no frontend framework.
 - Use the supplied pixel artwork and bundled Pixelify Sans (OFL). The home scene follows the supplied light and night compositions, with live sprites rather than a baked screenshot.

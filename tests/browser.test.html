@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en" data-storage-key="pailo-browser-test">
+<html lang="en" data-storage-key="hanairo-browser-test">
 <head><base href="../">
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#e0f8fc"><title>Pailo — Grow your day</title>
-  <link rel="icon" href="/assets/logo.png"><link rel="stylesheet" href="/css/style.css">
+  <meta name="theme-color" content="#e0f8fc"><title>Hanairo — Grow your day</title>
+  <link rel="icon" href="/assets/hanairo-logo.png"><link rel="stylesheet" href="/css/style.css">
   <script type="module" src="/js/app.js"></script>
 </head>
 <body data-theme="day">
   <audio id="wind" src="/assets/audio/breeze.wav" preload="none" loop></audio>
   <div class="scene-viewport">
-    <main class="world" id="world" aria-label="Pailo task world">
+    <main class="world" id="world" aria-label="Hanairo task world">
       <canvas id="sky" aria-hidden="true"></canvas>
       <div class="day-scenery" aria-hidden="true">
         <img class="sky-cloud sky-cloud-left" src="/assets/world/sprites/cloud.png" alt="">
@@ -17,14 +17,14 @@
         <img class="sky-sun" src="/assets/world/sprites/sun.png" alt="">
         <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
       </div>
-      <header class="header"><button class="brand" id="home" aria-label="Pailo home"><img src="/assets/logo.png" alt=""><span>Pailo</span></button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></header>
+      <header class="header"><button class="brand" id="home" aria-label="Hanairo home"><img src="/assets/hanairo-logo.png" alt=""><span>Hanairo</span></button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></header>
       <section class="day-status" aria-live="polite"><span id="date-label"></span><button id="task-summary" class="summary">0 of 0 tasks</button><div class="meter" role="progressbar" aria-label="Today's completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div><div class="sky-pages" id="sky-pages" hidden><button id="sky-prev" aria-label="Previous task page">‹</button><span id="sky-page-label"></span><button id="sky-next" aria-label="Next task page">›</button></div></section>
       <div id="sprites" class="sprites" aria-label="Today's tasks"></div>
       <div id="falling-layer" class="falling-layer" aria-hidden="true"></div>
       <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="/assets/world/sprites/mascot.png" alt=""><span id="mascot-name" class="mascot-name" hidden></span></button>
       <div id="catch-controls" class="catch-controls" role="status" hidden><span id="catch-attempt"></span><span>Drag your mascot or use the arrow keys</span></div>
       <button class="collection-link" id="collection-link" aria-label="Open reward collection" aria-controls="reward-world"><canvas id="collection-icon" width="144" height="92" aria-hidden="true"></canvas><span id="collection-label">My garden · 0</span></button>
-      <nav id="menu" class="menu" aria-label="Pailo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button></nav>
+      <nav id="menu" class="menu" aria-label="Hanairo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button><button data-open="account">My account</button></nav>
       <div id="toast" class="toast" role="status" hidden></div>
     </main>
     <section id="reward-world" class="reward-world" data-type="flower" aria-labelledby="reward-title" inert>
@@ -60,7 +60,7 @@
   </div>
   <dialog id="panel" class="panel"><div class="panel-top"><h1 id="panel-title"></h1><button id="close-panel" class="close" aria-label="Close panel">×</button></div><div id="panel-content"></div></dialog>
   <dialog id="confirm" class="confirm"><h2>Did you complete your task?</h2><p id="confirm-task"></p><div class="confirm-buttons"><button id="confirm-no" class="secondary" aria-label="No, not yet">No</button><button id="confirm-yes" class="primary" aria-label="Yes, completed">Yes</button></div></dialog>
-  <template id="task-form"><form id="add-task" class="task-form"><label>⛳ Task title<input name="title" placeholder="What will you do?" required maxlength="160" autocomplete="off"></label><div class="form-row"><label>Date<input name="date" type="date" required></label><label>Time<input name="time" type="time"></label></div><label>Reminder<select name="reminder"><option value="">None</option><option value="0">At task time</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option></select></label><button class="primary" type="submit">Add task</button><p class="form-note">Reminders appear while Pailo is open.</p></form><div class="task-list-heading"><h2>Tasks</h2><input id="task-date-filter" type="date" aria-label="Show tasks for date"></div><div id="task-list"></div></template>
+  <template id="task-form"><form id="add-task" class="task-form"><label>⛳ Task title<input name="title" placeholder="What will you do?" required maxlength="160" autocomplete="off"></label><div class="form-row"><label>Date<input name="date" type="date" required></label><label>Time<input name="time" type="time"></label></div><label>Reminder<select name="reminder"><option value="">None</option><option value="0">At task time</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option></select></label><button class="primary" type="submit">Add task</button><p class="form-note">Reminders appear while Hanairo is open.</p></form><div class="task-list-heading"><h2>Tasks</h2><input id="task-date-filter" type="date" aria-label="Show tasks for date"></div><div id="task-list"></div></template>
 <script>
 window.addEventListener('load',()=>{
  const results=[];const check=(c,m)=>{if(!c)throw Error(m);results.push(m);};const el=id=>document.getElementById(id);const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -80,7 +80,7 @@ window.addEventListener('load',()=>{
      move(target<bucket?'ArrowLeft':'ArrowRight');
    }
  }
- (async()=>{try{localStorage.removeItem('pailo-browser-test');if(!sessionStorage.getItem('qa-reloaded')){sessionStorage.setItem('qa-reloaded','1');location.reload();return;}
+ (async()=>{try{localStorage.removeItem('hanairo-browser-test');if(!sessionStorage.getItem('qa-reloaded')){sessionStorage.setItem('qa-reloaded','1');location.reload();return;}
  const openMenuPanel=name=>{
    el('menu-toggle').click();
    document.querySelector(`[data-open="${name}"]`).click();
@@ -119,7 +119,7 @@ window.addEventListener('load',()=>{
  mascotForm.requestSubmit();
  await el('mascot-image').decode();
  check(el('mascot').dataset.type==='cat'&&el('mascot-name').textContent==='Mochi','Selected mascot and name appear in the world');
- const saved=JSON.parse(localStorage.getItem('pailo-browser-test')).mascot;
+ const saved=JSON.parse(localStorage.getItem('hanairo-browser-test')).mascot;
  check(saved.type==='cat'&&saved.name==='Mochi','Mascot and name save locally');
  el('sprites').firstElementChild.click();
  let form=el('add-task');form.elements.title.value='Browser QA task';form.requestSubmit();check(el('task-summary').textContent==='0 of 1 tasks','Task creation updates progress');el('close-panel').click();
@@ -145,6 +145,17 @@ window.addEventListener('load',()=>{
  check(document.body.dataset.view==='collection'&&el('world').inert,'The flower bunch opens the full-screen garden');
  check(el('reward-title').textContent==='My garden'&&el('reward-items').querySelectorAll('img').length===1,'Garden displays the earned flower');
  check(document.activeElement===el('reward-title'),'Focus moves to the collection heading');
+ const swipeReward=(dx,dy)=>{
+   const target=el('reward-weather');
+   target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch',isPrimary:true,pointerId:1,clientX:40,clientY:160}));
+   target.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerType:'touch',isPrimary:true,pointerId:1,clientX:40+dx,clientY:160+dy}));
+ };
+ swipeReward(20,120);
+ check(el('world').inert,'Vertical motion does not close the garden');
+ swipeReward(140,6);
+ check(!el('world').inert&&document.activeElement===el('collection-link'),'Right swipe closes the garden and returns focus');
+ el('collection-link').click();
+
  el('reward-weather').click();
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)check(el('weather-particles').childElementCount===32,'Garden touch triggers rain');
  document.querySelector('[data-rewards=star]').click();
@@ -192,6 +203,12 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
  check(el('reward-title').textContent==='My sky'&&el('reward-items').children.length===1,'The star bunch opens the night collection directly');
  el('reward-back').click();
  check(!el('world').inert,'Tasks returns to the task scene');
+ el('menu-toggle').click();
+ document.querySelector('[data-open=account]').click();
+ check(el('panel-title').textContent==='My account','My account opens from the menu');
+ check(el('panel-content').textContent.includes('guest'),'Local play is available without logging in');
+ el('close-panel').click();
+
  el('task-summary').click();
  const recentRows=el('task-list').querySelectorAll('.task-row:not([hidden])');
  check(recentRows.length===3,'Recent completions remain in the task list');
@@ -207,7 +224,7 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
  el('close-panel').click();
 
 
- document.title='Pailo QA PASS';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">PASS\n'+results.join('\n')+'</pre>';localStorage.removeItem('pailo-browser-test');sessionStorage.removeItem('qa-reloaded');}catch(e){document.title='Pailo QA FAIL';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">FAIL: '+e.message+'\n'+results.join('\n')+'</pre>';}})();
+ document.title='Hanairo QA PASS';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">PASS\n'+results.join('\n')+'</pre>';localStorage.removeItem('hanairo-browser-test');sessionStorage.removeItem('qa-reloaded');}catch(e){document.title='Hanairo QA FAIL';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">FAIL: '+e.message+'\n'+results.join('\n')+'</pre>';}})();
 });
 </script></body></html>
 

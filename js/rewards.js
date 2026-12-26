@@ -13,7 +13,7 @@ const skySpots = [
 const laterFlowers = ['sunflower', 'tulip', 'cornflower', 'lavender', 'lily', 'daffodil'];
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
-export function createRewardView(world, getRewards) {
+export function createRewardView(world, getRewards, canSaveRewards) {
   const view = document.getElementById('reward-world');
   const title = document.getElementById('reward-title');
   const count = document.getElementById('reward-count');
@@ -32,6 +32,7 @@ export function createRewardView(world, getRewards) {
   let weatherTimer;
   let type = 'flower';
   let page = 0;
+  let swipe;
 
   function isOpen() {
     return document.body.dataset.view === 'collection';
@@ -53,7 +54,8 @@ export function createRewardView(world, getRewards) {
     title.textContent = garden ? 'My garden' : 'My sky';
     count.textContent = `${entries.length} ${type}${entries.length === 1 ? '' : 's'} collected`;
     empty.hidden = entries.length > 0;
-    empty.textContent = `Catch every task item in a day to earn a ${type}.`;
+    empty.textContent = canSaveRewards() ? `Catch every task item in a day to earn a ${type}.`
+      : 'Sign in under My account to save your collection.';
     pages.hidden = pageCount === 1;
     pageLabel.textContent = `${page + 1} / ${pageCount}`;
     previous.disabled = page === 0;
@@ -91,6 +93,7 @@ export function createRewardView(world, getRewards) {
   }
 
   function close() {
+    swipe = undefined;
     clearWeather();
     delete document.body.dataset.view;
     world.inert = false;
@@ -105,7 +108,7 @@ export function createRewardView(world, getRewards) {
 
   weatherButton.addEventListener('click', () => {
     clearWeather();
-    if (motion.matches) return;
+    if (!isOpen() || motion.matches) return;
     const particles = document.createDocumentFragment();
     for (let index = 0; index < 32; index++) {
       const particle = document.createElement('i');
@@ -119,6 +122,26 @@ export function createRewardView(world, getRewards) {
     weatherTimer = setTimeout(clearWeather, 5100);
   });
 
+  view.addEventListener('pointerdown', event => {
+    const control = event.target.closest('button');
+    if (!isOpen() || !event.isPrimary || event.pointerType !== 'touch' ||
+        (control && control !== weatherButton)) return;
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  view.addEventListener('pointerup', event => {
+    if (event.pointerId !== swipe?.id) return;
+    const horizontal = event.clientX - swipe.x;
+    const vertical = Math.abs(event.clientY - swipe.y);
+    swipe = undefined;
+    if (horizontal > Math.min(96, view.clientWidth * .18) && horizontal > vertical * 1.5) {
+      event.preventDefault();
+      close();
+    }
+  });
+  view.addEventListener('pointercancel', event => {
+    if (event.pointerId === swipe?.id) swipe = undefined;
+  });
+
   document.getElementById('reward-back').addEventListener('click', close);
   tabs.forEach(tab => tab.addEventListener('click', () => {
     if (type === tab.dataset.rewards) return;
@@ -130,6 +153,6 @@ export function createRewardView(world, getRewards) {
   previous.addEventListener('click', () => { page--; render(); });
   next.addEventListener('click', () => { page++; render(); });
   window.addEventListener('resize', drawSky);
-  window.addEventListener('pailo-art-ready', drawSky);
-  return { open, close, isOpen };
+  window.addEventListener('hanairo-art-ready', drawSky);
+  return { open, close, isOpen, refresh: () => { if (isOpen()) render(); } };
 }

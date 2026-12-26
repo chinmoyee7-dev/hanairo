@@ -13,7 +13,7 @@ function loadArt(src,onLoad){
   const image=new Image();
   image.onload=()=>{
     onLoad(image);
-    window.dispatchEvent(new Event('pailo-art-ready'));
+    window.dispatchEvent(new Event('hanairo-art-ready'));
   };
   image.src=src;
 }

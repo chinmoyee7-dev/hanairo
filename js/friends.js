@@ -1,6 +1,6 @@
-const profiles = 'pailo_profiles';
-const friendships = 'pailo_friends';
-const messages = 'pailo_messages';
+const profiles = 'hanairo_profiles';
+const friendships = 'hanairo_friends';
+const messages = 'hanairo_messages';
 const codePattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 function element(tag, className, text) {
@@ -34,7 +34,7 @@ export function createFriends(client) {
       profileReady = null;
     }
     if (!profileReady) {
-      profileReady = result(client.from(profiles).upsert({ id: userId, display_name: initialName || 'Pailo player' },
+      profileReady = result(client.from(profiles).upsert({ id: userId, display_name: initialName || 'Hanairo player' },
         { onConflict: 'id', ignoreDuplicates: true })).catch(error => {
         if (profileUser === userId) profileReady = null;
         throw error;
@@ -58,7 +58,7 @@ export function createFriends(client) {
   function open(body, userId, initialName) {
     close();
     if (!client || !userId) {
-      body.append(element('p', 'form-note', 'Friends and chat will be available when Pailo connects to its online account service.'));
+      body.append(element('p', 'form-note', client ? 'Sign in under My account to add friends and chat.' : 'Friends and chat will be available when Hanairo connects to its online account service.'));
       return;
     }
     const current = view = { active: null, revision: 0, threadRevision: 0 };
@@ -110,7 +110,6 @@ export function createFriends(client) {
         status.textContent = 'Copy the selected code to share it.';
       }
     }));
-    root.append(button('Sign out', () => run(() => result(client.auth.signOut({ scope: 'local' })))));
 
     async function run(action, success = '') {
       status.textContent = '';
@@ -158,7 +157,7 @@ export function createFriends(client) {
     function renderContact(friendship, contact) {
       const row = element('div', 'social-contact');
       if (friendship.accepted) {
-        const label = contact?.display_name || 'Pailo player';
+        const label = contact?.display_name || 'Hanairo player';
         const openChat = button(label, () => selectThread(friendship, label));
         openChat.setAttribute('aria-pressed', String(friendship.id === current.active));
         row.append(openChat, element('small', '', `🌼 ${contact?.flower_count ?? 0} flowers · ✦ ${contact?.star_count ?? 0} stars`));

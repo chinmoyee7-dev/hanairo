@@ -1,4 +1,4 @@
-# Pailo design specification
+# Hanairo design specification
 
 ## Visual direction
 Full-viewport pixel-art world, not a generic dashboard. The logo sits at top left; a hamburger is at top right. The original bunny and wooden bucket sit at the bottom center. A small collection destination sits at bottom right. Open task flowers and stars are scattered in the sky. The daytime sun peeks out from behind the middle cloud, just left of center. The sky and mascot move gently when reduced motion is off. The mascot's idle dance pauses during dragging and collection. Forms and details open in compact panels.

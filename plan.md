@@ -1,4 +1,4 @@
-# Pailo implementation plan
+# Hanairo implementation plan
 
 ## Complete
 

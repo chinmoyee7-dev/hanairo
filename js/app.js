@@ -1,23 +1,34 @@
 import * as C from './core.js';
 import * as A from './world.js';
 import { createRewardView } from './rewards.js';
-import { accountClient, connectAccount } from './account.js';
+import { accountClient, connectAccount, renderAccount } from './account.js';
 import { createFriends } from './friends.js';
 
 (function(){
   'use strict';
   const $=id=>document.getElementById(id),testStorageKey=document.documentElement.dataset.storageKey;
-  const KEY=testStorageKey||'pailo-v1';
+  const KEY=testStorageKey||'hanairo-v1';
+  // Read the pre-rename keys on this origin so saved accounts and tasks migrate in place.
+  const legacyKey=testStorageKey?null:'pailo-v1';
   const backend=testStorageKey?null:accountClient();
   const friends=createFriends(backend);
-  let activeUser=null,storageKey=KEY,state=backend?C.blank():loadProgress(KEY);
+  let activeUser=null,storageKey=KEY,state=guestProgress(),rewardSync=Promise.resolve();
+  function savedValue(key){
+    return localStorage.getItem(key)||(legacyKey&&localStorage.getItem(legacyKey+key.slice(KEY.length)));
+  }
   function loadProgress(key){
-    try{return C.normalize(JSON.parse(localStorage.getItem(key)||'null'));}
+    try{return C.normalize(JSON.parse(savedValue(key)||'null'));}
     catch{return C.blank();}
   }
+  function guestProgress(){
+    const progress=loadProgress(KEY);
+    if(!testStorageKey)progress.rewards={};
+    return progress;
+  }
+  function canSaveRewards(){return Boolean(activeUser||testStorageKey);}
   let today=C.dateKey(),menuOpen=false,panelName='',filterDate=today,editing=null,selectedTask=null,fall=null,mascotX=.5,skyPage=0,toastTimer,taskExpiryTimer,audioContext;
   const world=$('world'),panel=$('panel'),confirm=$('confirm'),sprites=$('sprites'),mascot=$('mascot'),menu=$('menu');
-  const rewards=createRewardView(world,()=>Object.values(state.rewards));
+  const rewards=createRewardView(world,()=>Object.values(state.rewards),canSaveRewards);
   const mascotImage=$('mascot-image'),sky=$('sky'),collectionIcon=$('collection-icon');
   const mascots={
     bunny:{label:'Bunny',src:A.art.mascot,bucket:[.5,.72]},
@@ -27,13 +38,13 @@ import { createFriends } from './friends.js';
   };
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
   const button=(label,cls,fn)=>{const b=node('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
-  const save=()=>{if(backend&&!activeUser)return;try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{toast('Progress could not be saved on this device.');}};
+  const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{toast('Progress could not be saved on this device.');}};
   const toast=text=>{const t=$('toast');t.textContent=text;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3800);};
   const wind=$('wind');
   wind.volume=.16;
   let audioActivated=false;
   function syncWind(){
-    if((backend&&!activeUser)||!state.sound||document.hidden){wind.pause();return;}
+    if(!state.sound||document.hidden){wind.pause();return;}
     if(audioActivated&&wind.paused)wind.play().catch(()=>{});
   }
   for(const event of ['click','keydown'])document.addEventListener(event,input=>{
@@ -137,7 +148,7 @@ import { createFriends } from './friends.js';
   mascot.addEventListener('pointermove',e=>{if(drag)setMascot((e.clientX-world.getBoundingClientRect().left)/world.clientWidth);});
   function finishDrag(){drag=false;mascot.classList.remove('dragging');}
   for(const event of ['pointerup','pointercancel','lostpointercapture'])mascot.addEventListener(event,finishDrag);
-  window.addEventListener('keydown',e=>{if(backend&&!activeUser)return;if(rewards.isOpen()){if(e.key==='Escape'){e.preventDefault();rewards.close();}return;}if(panel.open||confirm.open)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setMascot(mascotX+(e.key==='ArrowLeft'?-.045:.045));}});
+  window.addEventListener('keydown',e=>{if(rewards.isOpen()){if(e.key==='Escape'){e.preventDefault();rewards.close();}return;}if(panel.open||confirm.open)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setMascot(mascotX+(e.key==='ArrowLeft'?-.045:.045));}});
   function startFall(task,source){
     if(fall)return;
     const rect=source?.getBoundingClientRect(),wr=world.getBoundingClientRect();
@@ -185,13 +196,17 @@ import { createFriends } from './friends.js';
     $('catch-controls').hidden=true;
   }
   function collectFall(){
-    const result=C.collect(state,fall.task.id,today);
+    const result=C.collect(state,fall.task.id,today,{awardReward:canSaveRewards()});
     clearFall();
     const badges=C.unlock(state,today);
     save();
     sound('catch');
-    if(result?.reward)publishCounts();
-    toast(result?.reward?`All tasks done! One ${result.reward.type} added to your collection.`:'Task collected!');
+    if(result?.reward)syncAccountRewards();
+    if(result?.reward){
+      toast(`All tasks done! One ${result.reward.type} added to your collection.`);
+    }else{
+      toast(canSaveRewards()?'Task collected!':'Task collected! Sign in to save garden and sky rewards.');
+    }
     if(badges.length)setTimeout(()=>toast('Badge unlocked: '+badges.join(', ')),4000);
     render();
   }
@@ -222,8 +237,8 @@ import { createFriends } from './friends.js';
     panelName='';
     editing=null;
   });
-  function openPanel(name){if(backend&&!activeUser)return;if(fall){toast('Collect the falling item first.');return;}toggleMenu(false);renderPanel(name);if(!panel.open)panel.showModal();}
-  function renderPanel(name){clearTimeout(taskExpiryTimer);friends.close();panelName=name;const body=$('panel-content');body.replaceChildren();panel.classList.toggle('wide',['heatmap','achievements','friends'].includes(name));$('panel-title').textContent={tasks:'Create task',sound:'Sound',theme:'Theme',mascot:'My mascot',heatmap:'Activity heat map',achievements:'Your achievements',friends:'Friends'}[name];const handler={tasks:renderTasks,sound:renderSound,theme:renderTheme,mascot:renderMascotPanel,heatmap:renderHeatmap,achievements:renderAchievements,friends:renderFriends}[name];handler?.(body);}
+  function openPanel(name){if(fall){toast('Collect the falling item first.');return;}toggleMenu(false);renderPanel(name);if(!panel.open)panel.showModal();}
+  function renderPanel(name){clearTimeout(taskExpiryTimer);friends.close();panelName=name;const body=$('panel-content');body.replaceChildren();panel.classList.toggle('wide',['heatmap','achievements','friends'].includes(name));$('panel-title').textContent={tasks:'Create task',sound:'Sound',theme:'Theme',mascot:'My mascot',heatmap:'Activity heat map',achievements:'Your achievements',friends:'Friends',account:'My account'}[name];const handler={tasks:renderTasks,sound:renderSound,theme:renderTheme,mascot:renderMascotPanel,heatmap:renderHeatmap,achievements:renderAchievements,friends:renderFriends,account:renderMyAccount}[name];handler?.(body);}
   function renderMascotPanel(body){
     const form=node('form','mascot-form');
     const options=node('fieldset','mascot-options');
@@ -444,19 +459,51 @@ import { createFriends } from './friends.js';
     friends.open(body,activeUser?.id,state.profile);
   }
 
-  function publishCounts(){
-    if(!activeUser)return;
-    const {id}=activeUser,counts=C.counts(state),name=state.profile;
-    setTimeout(()=>{
-      if(activeUser?.id===id)friends.publish(id,counts,name).catch(()=>{});
-    },0);
+  function renderMyAccount(body){
+    renderAccount(backend,body,activeUser);
+  }
+
+  function syncAccountRewards(){
+    const id=activeUser?.id;
+    if(!id)return;
+    rewardSync=rewardSync.then(async()=>{
+      if(activeUser?.id!==id)return;
+      const ledger=Object.values(state.rewards);
+      const entries=ledger.map(({date,type,earnedAt})=>({user_id:id,reward_date:date,reward_type:type,earned_at:earnedAt||new Date(date+'T12:00:00Z').toISOString()}));
+      for(let first=0;first<entries.length;first+=250){
+        const {error}=await backend.from('hanairo_rewards').upsert(entries.slice(first,first+250),{
+          onConflict:'user_id,reward_date,reward_type',ignoreDuplicates:true
+        });
+        if(error)throw error;
+      }
+
+      const remote=[];
+      for(let first=0;;first+=250){
+        const {data,error}=await backend.from('hanairo_rewards').select('reward_date,reward_type,earned_at')
+          .eq('user_id',id).order('reward_date').order('reward_type').range(first,first+249);
+        if(error)throw error;
+        remote.push(...data.map(row=>({date:row.reward_date,type:row.reward_type,earnedAt:row.earned_at})));
+        if(data.length<250)break;
+      }
+      if(activeUser?.id!==id)return;
+      state.rewards=C.normalizeRewards([...Object.values(state.rewards),...remote]);
+      C.unlock(state,today);
+      save();
+      render();
+      rewards.refresh();
+      await friends.publish(id,C.counts(state),state.profile);
+    }).catch(()=>{
+      if(activeUser?.id===id)toast('Could not sync rewards. Your saved rewards remain on this device.');
+    });
   }
 
   function changeAccount(user){
+    if((activeUser?.id??null)===(user?.id??null))return;
+    const accountPanelOpen=panel.open&&panelName==='account';
     if(fall)clearFall();
     if(rewards.isOpen())rewards.close();
     if(confirm.open)confirm.close();
-    if(panel.open)panel.close();
+    if(panel.open&&!accountPanelOpen)panel.close();
     toggleMenu(false);
     friends.close();
     clearTimeout(taskExpiryTimer);
@@ -469,36 +516,46 @@ import { createFriends } from './friends.js';
     storageKey=user?`${KEY}:account:${user.id}`:KEY;
     if(user){
       try{
-        const original=localStorage.getItem(KEY);
         const transferKey=`${KEY}:first-account`;
-        if(original&&!localStorage.getItem(transferKey)&&!localStorage.getItem(storageKey)){
-          localStorage.setItem(storageKey,original);
+        if(!savedValue(transferKey)){
+          if(!savedValue(storageKey)){
+            const original=loadProgress(KEY);
+            const legacy=C.normalize(JSON.parse(localStorage.getItem(legacyKey)||'null'));
+            original.rewards=C.normalizeRewards([...Object.values(legacy.rewards),...Object.values(original.rewards)]);
+            localStorage.setItem(storageKey,JSON.stringify(original));
+          }
           localStorage.setItem(transferKey,user.id);
         }
       }catch{}
     }
-    state=user?loadProgress(storageKey):C.blank();
+    state=user?loadProgress(storageKey):guestProgress();
     today=C.dateKey();
     filterDate=today;
     skyPage=0;
     setMascot(.5);
-    if(user)markVisit();
+    markVisit();
     renderMascot();
     render();
     syncWind();
-    publishCounts();
+    if(accountPanelOpen){
+      renderPanel('account');
+      const title=$('panel-title');
+      title.tabIndex=-1;
+      title.focus({preventScroll:true});
+    }
+    if(user)setTimeout(syncAccountRewards,0);
   }
 
-  function reminders(){if(backend&&!activeUser)return;updateDate();const now=Date.now();for(const t of state.tasks){if(t.status!=='open'||!t.time||t.reminder===''||state.reminded[t.id])continue;const at=new Date(t.date+'T'+t.time).getTime()-Number(t.reminder)*60000;if(now>=at&&now-at<3600000){state.reminded[t.id]=true;save();sound();toast(`Reminder: ${t.title}`);}}}
+  function reminders(){updateDate();const now=Date.now();for(const t of state.tasks){if(t.status!=='open'||!t.time||t.reminder===''||state.reminded[t.id])continue;const at=new Date(t.date+'T'+t.time).getTime()-Number(t.reminder)*60000;if(now>=at&&now-at<3600000){state.reminded[t.id]=true;save();sound();toast(`Reminder: ${t.title}`);}}}
   window.addEventListener('resize',()=>{A.renderSky(sky,state.theme);setMascot(mascotX);});
-  window.addEventListener('pailo-art-ready',()=>{
+  window.addEventListener('hanairo-art-ready',()=>{
     A.renderSky(sky,state.theme);
     A.collection(collectionIcon,state.theme);
   });
-  if(!backend)markVisit();
+  markVisit();
   renderMascot();
   render();
-  connectAccount(backend,$('account-gate'),changeAccount);
+  connectAccount(backend,changeAccount);
   setInterval(reminders,15000);
   reminders();
 })();
