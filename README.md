@@ -21,6 +21,8 @@ Tap the upper sky in the garden for rain or in the star collection for snow. Ach
 3. Enable phone authentication and confirmation, connect an SMS provider, and set the backend password policy to a minimum of eight characters with digits and symbols.
 4. Copy `.env.example` to `.env.local` and set the project URL and publishable key. Restart Vite. Production builds need the same two environment variables at build time.
 
+The dedicated Pailo project already has the social migration applied. This workspace keeps its connection in `.env.online.local`. Once the email and SMS settings are ready, run `npm run dev -- --mode online` to use sign-in locally. The default `npm run dev` keeps the local game available during provider setup.
+
 Without that configuration, Pailo runs locally. With it, sign-in is required and the first signed-in account can adopt the browser's existing guest progress. Later accounts use separate progress. Friends connect by sharing a friend code, and chat and reward totals are available once the request is accepted.
 
 Run `npm test` for the logic tests. Visit `/tests/browser.test.html` on the Vite dev server for the browser integration checks, which use separate test storage. Rebuild source-derived sprites on Windows with `powershell -File scripts/extract-assets.ps1`.
