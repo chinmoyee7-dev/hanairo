@@ -10,7 +10,7 @@ import { createFriends } from './friends.js';
   const KEY=testStorageKey||'hanairo-v1';
   // Read the pre-rename keys on this origin so saved accounts and tasks migrate in place.
   const legacyKey=testStorageKey?null:'pailo-v1';
-  let authError=takeAuthError();
+  let authError=takeAuthError(),recoveringPassword=false;
   const backend=testStorageKey?null:accountClient();
   const friends=createFriends(backend);
   let activeUser=null,storageKey=KEY,state=guestProgress(),rewardSync=Promise.resolve();
@@ -80,9 +80,9 @@ import { createFriends } from './friends.js';
   function spriteSrc(n,theme=state.theme){return theme==='night'?A.art.star:A.art.flowers[(Math.max(1,n)-1)%A.art.flowers.length];}
   // The empty-day flowers follow the positions of their matching flowers in the day mockup.
   const flowerSpots=[
-    [86,7,94,17],[56,27,52,9],[52,33,48,38],[39,55,7,59],
-    [13,17,5,6],[26,24,11,32],[76,22,97,44],[6,41,3,89],
-    [68,52,92,72],[32,46,51,67],[87,35,94,94],[19,59,46,91]
+    [86,7,82,16],[56,27,51,7],[52,33,58,53],[39,55,13,59],
+    [13,17,16,11],[26,24,34,34],[76,22,87,42],[6,41,22,89],
+    [68,52,77,86],[32,46,47,76],[87,35,95,64],[19,59,8,34]
   ];
   const taskSpots=[4,6,7,8,2,1,9,0,3,5,10,11];
   function placeSprite(sprite,index,reach){
@@ -90,7 +90,7 @@ import { createFriends } from './friends.js';
     const withinReach=percent=>`${(reach.left+(reach.right-reach.left)*percent/100)*100}%`;
     sprite.style.setProperty('--sprite-x',withinReach(x));
     sprite.style.setProperty('--sprite-y',`${y}%`);
-    sprite.style.setProperty('--compact-x',withinReach(compactX));
+    sprite.style.setProperty('--compact-x',`${compactX}%`);
     sprite.style.setProperty('--compact-y',`${compactY}%`);
     sprite.style.setProperty('--sway-delay',`${-(index*1.7)%5}s`);
   }
@@ -229,7 +229,10 @@ import { createFriends } from './friends.js';
     if(!fall)return;
     const f=fall,p=Math.max(0,Math.min(1,(now-f.start)/f.duration));
     const reach=bucketLimits();
-    const x=Math.min(reach.right,Math.max(reach.left,f.x+Math.sin(p*Math.PI*2)*.012));
+    const drift=Math.sin(p*Math.PI*2)*.012;
+    const landingX=Math.min(reach.right,Math.max(reach.left,f.x+drift));
+    const glide=Math.min(1,p/.45);
+    const x=f.x+(landingX-f.x)*glide*glide*(3-2*glide);
     const y=f.y+(1.03-f.y)*p;
     f.el.style.left=`${x*100}%`;
     f.el.style.top=`${y*100}%`;
@@ -518,7 +521,7 @@ import { createFriends } from './friends.js';
   }
 
   function renderMyAccount(body){
-    renderAccount(backend,body,activeUser,authError);
+    renderAccount(backend,body,activeUser,authError,recoveringPassword,()=>{recoveringPassword=false;});
     authError='';
   }
 
@@ -612,6 +615,7 @@ import { createFriends } from './friends.js';
     editing=null;
     selectedTask=null;
     activeUser=user;
+    if(!user)recoveringPassword=false;
     const entry=$('account-entry');
     if(entry)entry.textContent=user?'My account':'Log in / Sign up';
     incomingRequests=[];
@@ -658,7 +662,11 @@ import { createFriends } from './friends.js';
   markVisit();
   renderMascot();
   render();
-  connectAccount(backend,changeAccount);
+  connectAccount(backend,changeAccount,()=>{
+    recoveringPassword=true;
+    openPanel('account');
+    $('panel-content').querySelector('[name=password]')?.focus();
+  });
   if(authError)openPanel('account');
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNotifications();});
   setInterval(()=>{if(!document.hidden&&activeUser)refreshNotifications();},15000);

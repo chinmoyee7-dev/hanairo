@@ -214,24 +214,34 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
 
  const {renderAccount}=await import('/js/account.js');
  const requests=[];
+ const recordAuth=kind=>async values=>{requests.push({kind,...values});return {data:{session:{}}};};
  const fakeClient={auth:{
-   signInWithOtp:async values=>{requests.push(values);return {data:{session:null}};},
-   verifyOtp:async values=>{requests.push(values);return {error:{code:'otp_expired'}};}
+   signInWithPassword:recordAuth('login'),
+   signUp:recordAuth('signup'),
+   resetPasswordForEmail:recordAuth('recovery')
  }};
- const otpTest=document.createElement('div');
- document.body.append(otpTest);
- renderAccount(fakeClient,otpTest,null);
- otpTest.querySelector('[name=email]').value='player@example.com';
- otpTest.querySelector('form').requestSubmit();
- check(await until(()=>otpTest.querySelector('[name=code]')),'Email sign-in reveals a six-digit code field');
- check(requests[0].email==='player@example.com'&&requests[0].options.emailRedirectTo==='https://hanairo.pages.dev/','Email goes to the address entered and uses the Hanairo redirect');
- otpTest.querySelector('[name=code]').value='123456';
- otpTest.querySelector('form').requestSubmit();
- check(await until(()=>otpTest.querySelector('[role=status]').textContent.includes('expired')),'Expired codes show a retry message');
- check(requests[1].token==='123456'&&requests[1].email==='player@example.com','The code is verified against the original email');
- otpTest.querySelector('[data-restart]').click();
- check(Boolean(otpTest.querySelector('[name=email]')),'A player can request a new code');
- otpTest.remove();
+ const accountTest=document.createElement('div');
+ document.body.append(accountTest);
+ renderAccount(fakeClient,accountTest,null);
+ const submitAccount=()=>{
+   accountTest.querySelector('[name=email]').value='player@example.com';
+   const password=accountTest.querySelector('[name=password]');
+   if(password)password.value='flower-123';
+   accountTest.querySelector('form').requestSubmit();
+ };
+ check(!accountTest.querySelector('[name=code]'),'Email sign-in opens with email and password');
+ submitAccount();
+ check(await until(()=>requests[0]?.kind==='login'&&!accountTest.querySelector('[data-mode=signup]').disabled),'Email login uses password authentication');
+ check(requests[0].email==='player@example.com'&&requests[0].password==='flower-123','Login submits the email and password entered');
+ accountTest.querySelector('[data-mode=signup]').click();
+ submitAccount();
+ check(await until(()=>requests[1]?.kind==='signup'&&!accountTest.querySelector('[data-mode=login]').disabled),'Email sign-up creates a password account');
+ check(!accountTest.querySelector('[name=code]'),'Email sign-up has no OTP field');
+ accountTest.querySelector('[data-mode=login]').click();
+ accountTest.querySelector('[data-mode=recovery]').click();
+ submitAccount();
+ check(await until(()=>requests[2]?.kind==='recovery'),'Existing email users can request a password reset link');
+ accountTest.remove();
  const {createFriends}=await import('/js/friends.js');
  const samplePlayers=[
    {id:'self',display_name:'You',flower_count:2,star_count:1},

@@ -18,7 +18,7 @@ Tap the upper sky in the garden for rain or in the star collection for snow. Ach
 
 1. Apply the migrations in `supabase/migrations/` to the Supabase project.
 2. Set the [Supabase Site URL](https://supabase.com/dashboard/project/qtguxijvecdalavfgjgi/auth/url-configuration) to `https://hanairo.pages.dev/`.
-3. In [Authentication email settings](https://supabase.com/dashboard/project/qtguxijvecdalavfgjgi/auth/templates), use `supabase/templates/email-code.html` for both **Confirm signup** and **Magic link**. Set the subject to **Your Hanairo sign-in code** and configure custom SMTP using a verified sender.
+3. Enable email and password sign-in and turn off **Confirm email** if players should start immediately after registration. Keep custom SMTP configured for the **Reset password** link. Existing code-only players can use **Forgot password?** to set a password on their existing account.
 4. Enable phone confirmation, connect an SMS provider, and set the password policy to a minimum of eight characters with digits and a special character.
 
 Vite uses Hanairo’s public browser configuration by default. To point the app at a different Supabase project, copy `.env.example` to `.env.local` and set that project’s URL and publishable key. Keep provider credentials in Supabase.

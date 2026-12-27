@@ -61,30 +61,63 @@
 .mascot-option img { width: 100%; height: clamp(60px, 13vw, 110px); object-fit: contain; }
 
 @media (max-width: 650px) {
-  .sky-cloud-center { left: 38%; top: 33.3%; }
-  .sky-sun { width: min(54px, 20dvh); }
   .mascot-options { gap: 6px; }
-  .menu { max-height: calc(100dvh - 85px); }
 }
-@media (max-width: 800px), (max-height: 680px) {
-  .sprites { inset: var(--sprite-field-top, 196px) 0 max(122px, 31%) 0; }
+@media (max-width: 1024px), (max-height: 680px) {
+  .sprites { inset: var(--sprite-field-top, 178px) clamp(8px, 2vw, 22px) max(102px, 26%) ; }
   .sprites.has-pages { inset-block-start: calc(var(--sprite-field-top, 196px) + 24px); }
   .sprites.has-pages .task-sprite:nth-child(2) { margin-top: 0; }
-  .task-sprite { left: clamp(26px, var(--compact-x), calc(100% - 26px)); top: var(--compact-y); width: 49px; height: 59px; }
+  .task-sprite {
+    left: clamp(23px, var(--compact-x), calc(100% - 23px));
+    top: var(--compact-y);
+    width: clamp(46px, 9vw, 67px);
+    height: clamp(48px, 11vw, 77px);
+  }
+  .world .day-scenery .sky-cloud-left { top: 12%; left: -5%; opacity: .58; }
+  .world .day-scenery .sky-cloud-right { top: 9%; left: auto; right: -5%; opacity: .7; }
+  .world .day-scenery .sky-cloud-center { top: 34%; left: 40%; opacity: .48; }
+  .world .day-scenery .sky-sun { width: min(clamp(46px, 9vw, 82px), 16dvh); }
+  .world .mascot { height: clamp(92px, 22dvh, 224px); min-height: 0; }
+  .world .collection-link canvas { width: clamp(84px, 17vw, 154px); }
+  .world .collection-link { bottom: max(18px, env(safe-area-inset-bottom)); right: clamp(4px, 2vw, 24px); }
 }
 @media (max-width: 650px) {
-  .sprites { --sprite-field-top: 152px; }
+  .header { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); }
+  .brand { gap: 5px; font-size: clamp(20px, 6.3vw, 32px); }
+  .brand img { height: clamp(32px, 10vw, 46px); }
+  .day-status { top: calc(max(10px, env(safe-area-inset-top)) + 52px); }
+  .sprites { --sprite-field-top: calc(max(10px, env(safe-area-inset-top)) + 123px); }
+  .menu { top: calc(max(10px, env(safe-area-inset-top)) + 51px); max-height: min(62dvh, calc(100dvh - 84px)); }
+  .hamburger { min-height: 44px; width: 42px; align-content: center; padding-inline: 8px; }
+  .collection-link span { padding: 5px 8px; }
+  .catch-controls { bottom: 24%; padding: 6px 12px; }
+  .panel, .panel.wide, .confirm {
+    max-height: calc(100dvh - max(32px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 24px));
+    overscroll-behavior-y: contain;
+    width: min(calc(100vw - 24px), 530px);
+  }
+  .panel select, .panel input { font-size: 16px; }
+  .panel button, .confirm button { min-height: 42px; }
+  .panel .heat-cell { min-height: 0; }
 }
 @media (max-height: 540px) {
-  .day-status { top: 12px; }
-  .sprites { --sprite-field-top: 90px; }
-  .task-sprite { width: 44px; height: 44px; padding: 4px; }
-  .mascot { height: 27%; min-height: 90px; }
-  .collection-link canvas { width: 86px; }
+  .day-status { top: 10px; padding-block: 4px; }
+  .sprites { --sprite-field-top: 84px; inset-block-end: max(76px, 25%); }
+  .task-sprite { width: 44px; height: 42px; padding: 4px; }
+  .world .mascot { height: clamp(66px, 23dvh, 118px); }
+  .world .collection-link canvas { width: 86px; }
+  .world .collection-link { bottom: 9px; }
 }
-@media (max-width: 450px) and (max-height: 540px) {
-  .day-status { top: 75px; }
-  .sprites { --sprite-field-top: 149px; }
+@media (max-width: 540px) and (max-height: 540px) {
+  .day-status { top: 59px; }
+  .sprites { --sprite-field-top: 117px; }
+}
+@media (max-width: 350px) {
+  .mascot-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .task-row { grid-template-columns: 24px minmax(0,1fr); }
+  .task-actions { grid-column: 2; }
+  .social-inline { grid-template-columns: minmax(0, 1fr); }
+  .social-inline button { justify-self: start; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -397,6 +430,10 @@ body[data-view=collection] .reward-world { transform: translateX(0); visibility:
 .account-content { display: grid; gap: 12px; }
 .account-content > p, .account-card > p { margin: 0 0 8px; }
 .account-content > button { justify-self: start; }
+.account-content details { display: grid; }
+.account-content details summary { cursor: pointer; }
+.account-content details .account-fields { margin-top: 12px; }
+.account-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .account-card > p { color: var(--muted); }
 .account-methods, .account-fields, .social-panel { display: grid; gap: 10px; }
 .account-methods { grid-template-columns: 1fr 1fr; margin-bottom: 18px; }
@@ -417,4 +454,14 @@ body[data-view=collection] .reward-world { transform: translateX(0); visibility:
 @media (max-width: 620px) {
   .social-profile { grid-template-columns: 1fr; }
   .social-inline button { padding-inline: 9px; }
+}
+
+@media (max-width: 540px) {
+  .reward-header { grid-template-columns: minmax(0, 1fr); padding-top: max(13px, env(safe-area-inset-top)); }
+  .reward-heading { grid-column: 1; grid-row: 1; }
+  .reward-switch { grid-column: 1; grid-row: 2; justify-self: center; }
+  .reward-heading h1 { overflow-wrap: anywhere; }
+  .reward-empty { inset: 55% 16px auto; }
+  .reward-pages { bottom: max(14px, env(safe-area-inset-bottom)); }
+  .reward-back { bottom: max(12px, env(safe-area-inset-bottom)); left: max(10px, env(safe-area-inset-left)); }
 }
