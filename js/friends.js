@@ -47,7 +47,7 @@ export function createFriends(client) {
   async function publish(userId, counts, initialName) {
     if (!client || !userId) return;
     await ensureProfile(userId, initialName);
-    await result(client.from(profiles).update({ flower_count: counts.flower, star_count: counts.star }).eq('id', userId));
+    await result(client.from(profiles).update({ flower_count: counts.flower }).eq('id', userId));
   }
 
   function close() {
@@ -205,12 +205,12 @@ export function createFriends(client) {
       const row = element('div', 'social-contact');
       if (friendship.accepted) {
         const label = contact?.display_name || 'Hanairo player';
-        row.append(element('strong', '', label), element('small', '', `🌼 ${contact?.flower_count ?? 0} flowers · ✦ ${contact?.star_count ?? 0} stars`),
-          button('Garden & sky', () => run(async () => {
+        row.append(element('strong', '', label), element('small', '', `🌼 ${contact?.flower_count ?? 0} flowers`),
+          button('Visit garden', () => run(async () => {
             const entries = [];
             for (let from = 0;; from += 250) {
               const rows = await result(client.from('hanairo_rewards').select('reward_date,reward_type')
-                .eq('user_id', partnerId(friendship)).order('reward_date').order('reward_type').range(from, from + 249));
+                .eq('user_id', partnerId(friendship)).eq('reward_type', 'flower').order('reward_date').range(from, from + 249));
               entries.push(...rows.map(row => ({date: row.reward_date, type: row.reward_type})));
               if (rows.length < 250) break;
             }
@@ -244,7 +244,7 @@ export function createFriends(client) {
       const entries = await result(client.from(friendships).select('id,sender_id,recipient_id,accepted')
         .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`).order('id'));
       const ids = entries.filter(entry => entry.accepted).map(partnerId);
-      const contacts = ids.length ? await result(client.from(profiles).select('id,display_name,flower_count,star_count').in('id', ids)) : [];
+      const contacts = ids.length ? await result(client.from(profiles).select('id,display_name,flower_count').in('id', ids)) : [];
       const pendingIds = entries.filter(entry => !entry.accepted).map(partnerId);
       const pending = pendingIds.length ? await result(client.from(players).select('id,display_name').in('id', pendingIds)) : [];
       if (!connected() || revision !== current.revision) return;
@@ -287,12 +287,12 @@ export function createFriends(client) {
     body.append(root);
     try {
       await ensureProfile(userId, initialName);
-      const entries = await result(client.from(profiles).select('id,display_name,flower_count,star_count'));
+      const entries = await result(client.from(profiles).select('id,display_name,flower_count'));
       if (!root.isConnected) return;
-      const total = entry => entry.flower_count + entry.star_count;
+      const total = entry => entry.flower_count;
       entries.sort((left, right) => total(right) - total(left) || left.display_name.localeCompare(right.display_name));
       const list = element('ol', 'ranking-list');
-      list.setAttribute('aria-label', 'Friends ranked by total rewards');
+      list.setAttribute('aria-label', 'Friends ranked by flowers collected');
       let rank = 0;
       entries.forEach((entry, index) => {
         if (!index || total(entry) !== total(entries[index - 1])) rank = index + 1;
@@ -300,10 +300,10 @@ export function createFriends(client) {
         row.value = rank;
         row.append(element('span', 'ranking-place', `#${rank}`),
           element('strong', '', entry.display_name + (entry.id === userId ? ' (you)' : '')),
-          element('span', 'ranking-total', `${total(entry)} rewards`));
+          element('span', 'ranking-total', `${total(entry)} ${total(entry) === 1 ? 'flower' : 'flowers'}`));
         list.append(row);
       });
-      status.textContent='Ranked by flowers and stars collected.';
+      status.textContent='Ranked by flowers collected.';
       root.append(list);
       if (entries.length === 1) root.append(button('Find friends', openFriends));
     } catch {

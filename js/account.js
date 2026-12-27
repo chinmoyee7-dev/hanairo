@@ -51,7 +51,7 @@ export function renderAccount(client, body, user, authError = '', recovering = f
     identity.textContent = user.email || user.phone || 'Signed in';
     const detail = document.createElement('p');
     detail.className = 'form-note';
-    detail.textContent = 'Earned flowers and stars are saved to this account.';
+    detail.textContent = 'Earned flowers are saved to this account.';
     const logout = document.createElement('button');
     logout.type = 'button';
     logout.className = 'secondary';
@@ -121,7 +121,7 @@ export function renderAccount(client, body, user, authError = '', recovering = f
     const recovery = mode === 'recovery';
     gate.innerHTML = `
       <section class="account-card">
-        <p>Sign in or create an account to save your flowers and stars, and join your friends’ leaderboard.</p>
+        <p>Sign in or create an account to save your flowers, and join your friends’ leaderboard.</p>
         <div class="account-methods" role="group" aria-label="Sign-in method">
           <button type="button" class="secondary" data-method="email" aria-pressed="${email}">Email</button>
           <button type="button" class="secondary" data-method="phone" aria-pressed="${!email}">Phone</button>

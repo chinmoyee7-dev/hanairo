@@ -8,11 +8,14 @@ const a=C.addTask(s,{title:'Study JS',date:day,time:'10:00',reminder:'5'}),b=C.a
 assert.equal(a.number,1);assert.equal(b.number,2);assert.equal(C.rewardDay(s,day),null);
 assert(C.confirm(s,a.id));assert.equal(C.collect(s,a.id,day).reward,null);
 assert(C.confirm(s,b.id));assert.equal(C.collect(s,b.id,day).reward.type,'flower');
-s.theme='night';assert.equal(C.rewardDay(s,day),null);assert.deepEqual(C.counts(s),{flower:1,star:0});
+assert.equal(C.rewardDay(s,day),null);assert.deepEqual(C.counts(s),{flower:1,star:0});
+for(const [hour,period] of [[0,'night'],[5,'night'],[6,'morning'],[11,'morning'],[12,'afternoon'],[17,'afternoon'],[18,'night'],[23,'night']]){
+  assert.equal(C.dayPeriod(new Date(2026,11,25,hour)),period);
+}
 assert.equal(C.collect(s,b.id,day),null);assert.equal(C.addTask(s,{title:'More',date:day}).number,3);
 assert.equal(C.rewardDay(s,C.shiftDate(day,1)),null);
 const old=C.addTask(s,{title:'Yesterday',date:C.shiftDate(day,-1)});C.confirm(s,old.id);assert.equal(C.collect(s,old.id,day).reward,null);
-for(let i=0;i<7;i++)C.recordVisit(s,C.shiftDate(day,-i));assert.equal(C.streak(s.visits,day).current,7);assert.equal(C.streak(s.visits,day).longest,7);assert.equal(C.unlock(s,day).length,2);assert.equal(C.unlock(s,day).length,0);
+for(let i=0;i<7;i++)C.recordVisit(s,C.shiftDate(day,-i));assert.equal(C.streak(s.visits,day).current,7);assert.equal(C.streak(s.visits,day).longest,7);assert.equal(C.unlock(s,day).length,0);
 assert.equal(C.streak(['2026-12-20','2026-12-21','2026-12-24'],day).longest,2);
 assert.equal(C.shiftDate('2026-12-31',1),'2027-01-01');
 const catchDay=C.blank();
@@ -43,13 +46,14 @@ const lastNight=C.addTask(sharedDay,{title:'Last night task',date:day});
 assert(C.confirm(sharedDay,firstNight.id));
 assert.equal(C.collect(sharedDay,firstNight.id,day).reward,null);
 assert(C.confirm(sharedDay,lastNight.id));
-assert.equal(C.collect(sharedDay,lastNight.id,day).reward.type,'star');
-assert.deepEqual(C.counts(sharedDay),{flower:1,star:1});
+assert.equal(C.collect(sharedDay,lastNight.id,day).reward,null);
+assert.equal(lastNight.caughtAs,'flower');
+assert.deepEqual(C.counts(sharedDay),{flower:1,star:0});
 assert.deepEqual(C.streak(C.rewardDates(sharedDay),day),{current:1,longest:1});
 const anotherNight=C.addTask(sharedDay,{title:'Another night task',date:day});
 assert(C.confirm(sharedDay,anotherNight.id));
 assert.equal(C.collect(sharedDay,anotherNight.id,day).reward,null);
-const reloaded=C.normalize(JSON.parse(JSON.stringify(sharedDay)));
+const reloaded=C.normalize({...JSON.parse(JSON.stringify(sharedDay)),rewards:[legacyFlower,{date:day,type:'star'}]});
 assert.deepEqual(C.counts(reloaded),{flower:1,star:1});
 assert.equal(C.hasDailyReward(reloaded,day),true);
 const finish='2026-12-25T14:30:00.000Z';
@@ -61,9 +65,16 @@ assert.equal(C.taskListExpiresAt({status:'done'}),null);
 
 const legacyBadge=C.normalize({theme:'night',badges:{'flower-100':day}});
 assert.deepEqual(C.unlock(legacyBadge,day),[]);
-assert.equal(legacyBadge.badges['collection-100'],day);
-assert.equal(C.badgeDefinitions('night')[0].label(100),'100 stars');
-assert.equal(C.badgeDefinitions('day')[0].label(100),'100 flowers');
+assert.equal(legacyBadge.badges['flower-100'],day);
+assert.deepEqual(C.badgeDefinitions().map(badge=>badge.label(100)),['100 flowers']);
+const badgeProgress=C.blank();
+for(let index=0;index<100;index++){
+  const date=C.shiftDate(day,-index);
+  badgeProgress.rewards[date]={date,type:index===0?'star':'flower'};
+}
+assert.deepEqual(C.unlock(badgeProgress,day),[]);
+badgeProgress.rewards.bonus={date:day,type:'flower'};
+assert.deepEqual(C.unlock(badgeProgress,day),['100 flowers']);
 const guest=C.blank();
 const guestTask=C.addTask(guest,{title:'Guest task',date:day});
 assert(C.confirm(guest,guestTask.id));

@@ -1,34 +1,36 @@
 <!doctype html>
 <html lang="en" data-storage-key="hanairo-browser-test">
 <head><base href="../">
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#e0f8fc"><title>Hanairo — Grow your day</title>
   <link rel="icon" href="/assets/hanairo-logo.png"><link rel="stylesheet" href="/css/style.css">
   <script type="module" src="/js/app.js"></script>
 </head>
-<body data-theme="day">
+<body data-theme="day" data-period="morning">
   <audio id="wind" src="/assets/audio/breeze.wav" preload="none" loop></audio>
   <div class="scene-viewport">
     <main class="world" id="world" aria-label="Hanairo task world">
       <canvas id="sky" aria-hidden="true"></canvas>
+      <span class="sky-moon" aria-hidden="true"></span>
       <div class="day-scenery" aria-hidden="true">
         <img class="sky-cloud sky-cloud-left" src="/assets/world/sprites/cloud.png" alt="">
         <img class="sky-cloud sky-cloud-right" src="/assets/world/sprites/cloud.png" alt="">
         <img class="sky-sun" src="/assets/world/sprites/sun.png" alt="">
         <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
       </div>
-      <header class="header"><button class="brand" id="home" aria-label="Hanairo home"><img src="/assets/hanairo-logo.png" alt=""><span>Hanairo</span></button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></header>
+      <header class="header"><button class="brand" id="home" aria-label="Hanairo home"><img src="/assets/hanairo-logo.png" alt=""><span>Hanairo</span></button><div class="header-actions"><button type="button" id="account-entry" class="reward-control" data-open="account">Log in / Sign up</button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div></header>
       <section class="day-status" aria-live="polite"><span id="date-label"></span><button id="task-summary" class="summary">0 of 0 tasks</button><div class="meter" role="progressbar" aria-label="Today's completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div><div class="sky-pages" id="sky-pages" hidden><button id="sky-prev" aria-label="Previous task page">‹</button><span id="sky-page-label"></span><button id="sky-next" aria-label="Next task page">›</button></div></section>
       <div id="sprites" class="sprites" aria-label="Today's tasks"></div>
       <div id="falling-layer" class="falling-layer" aria-hidden="true"></div>
       <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="/assets/world/sprites/mascot.png" alt=""><span id="mascot-name" class="mascot-name" hidden></span></button>
       <div id="catch-controls" class="catch-controls" role="status" hidden><span id="catch-attempt"></span><span>Drag your mascot or use the arrow keys</span></div>
       <button class="collection-link" id="collection-link" aria-label="Open reward collection" aria-controls="reward-world"><canvas id="collection-icon" width="144" height="92" aria-hidden="true"></canvas><span id="collection-label">My garden · 0</span></button>
-      <nav id="menu" class="menu" aria-label="Hanairo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="theme">Theme</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button><button data-open="leaderboard">Leaderboard</button><button data-open="notifications">Notifications</button></nav><button id="account-entry" data-open="account">Log in / Sign up</button>
+      <nav id="menu" class="menu" aria-label="Hanairo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button><button data-open="leaderboard">Leaderboard</button><button data-open="notifications">Notifications <span id="notification-count" hidden></span></button></nav>
       <div id="toast" class="toast" role="status" hidden></div>
     </main>
-    <section id="reward-world" class="reward-world" data-type="flower" aria-labelledby="reward-title" inert>
+    <section id="reward-world" class="reward-world" aria-labelledby="reward-title" inert>
       <canvas id="reward-sky" class="reward-sky" aria-hidden="true"></canvas>
+      <span class="sky-moon" aria-hidden="true"></span>
       <div class="day-scenery reward-day-scenery" aria-hidden="true">
         <img class="sky-cloud sky-cloud-left" src="/assets/world/sprites/cloud.png" alt="">
         <img class="sky-cloud sky-cloud-right" src="/assets/world/sprites/cloud.png" alt="">
@@ -39,17 +41,13 @@
       <button type="button" id="reward-weather" class="reward-weather" aria-label="Make it rain"></button>
       <div id="weather-particles" class="weather-particles" aria-hidden="true"></div>
       <header class="reward-header">
-        <button type="button" id="reward-back" class="reward-control"><span aria-hidden="true">←</span> Tasks</button>
         <div class="reward-heading">
           <h1 id="reward-title" tabindex="-1">My garden</h1>
           <p id="reward-count" aria-live="polite"></p>
         </div>
-        <div class="reward-switch" role="group" aria-label="Reward collection">
-          <button type="button" class="reward-control" data-rewards="flower" aria-pressed="true">Garden</button>
-          <button type="button" class="reward-control" data-rewards="star" aria-pressed="false">Sky</button>
-        </div>
       </header>
-      <p id="reward-empty" class="reward-empty" hidden></p>
+      <div class="reward-empty"><p id="reward-empty" hidden></p><button type="button" id="reward-login" class="reward-control" hidden>Log in / Sign up</button></div>
+      <button type="button" id="reward-back" class="reward-control reward-back" aria-label="Back to tasks">←</button>
       <ul id="reward-items" class="reward-items"></ul>
       <nav id="reward-pages" class="reward-pages" aria-label="Collection pages" hidden>
         <button type="button" id="reward-prev" class="reward-control" aria-label="Previous rewards">‹</button>
@@ -85,11 +83,14 @@ window.addEventListener('load',()=>{
    el('menu-toggle').click();
    document.querySelector(`[data-open="${name}"]`).click();
  };
- const chooseTheme=index=>{
-   openMenuPanel('theme');
-   document.querySelectorAll('.theme-card')[index].click();
-   el('close-panel').click();
+ let localHour=8;
+ Date.prototype.getHours=function(){return localHour;};
+ const setLocalHour=hour=>{
+   localHour=hour;
+   document.dispatchEvent(new Event('visibilitychange'));
  };
+ setLocalHour(8);
+ check(document.body.dataset.period==='morning'&&!document.querySelector('[data-open=theme]'),'Local morning starts automatically and the theme menu is gone');
  async function checkEmptySprites(kind){
    const sprites=[...el('sprites').children];
    check(sprites.length===10,`Empty day shows ten ${kind}`);
@@ -107,9 +108,6 @@ window.addEventListener('load',()=>{
    check(true,`Every empty-day ${kind} button opens tasks`);
  }
  await checkEmptySprites('flowers');
- chooseTheme(1);
- await checkEmptySprites('stars');
- chooseTheme(0);
  openMenuPanel('mascot');
  const mascotForm=document.querySelector('.mascot-form');
  await Promise.all([...mascotForm.querySelectorAll('img')].map(image=>image.decode()));
@@ -156,15 +154,33 @@ window.addEventListener('load',()=>{
  check(!el('world').inert&&document.activeElement===el('collection-link'),'Right swipe closes the garden and returns focus');
  el('collection-link').click();
 
- el('reward-weather').click();
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)check(el('weather-particles').childElementCount===32,'Garden touch triggers rain');
- document.querySelector('[data-rewards=star]').click();
- check(el('reward-title').textContent==='My sky'&&!el('reward-empty').hidden,'The sky shows its own collection and empty state');
- el('reward-weather').click();
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)check(getComputedStyle(el('weather-particles').firstElementChild).animationName==='soft-snow','Night sky touch triggers snow');
+ const checkWeather=(kind,animation)=>{
+   el('reward-weather').click();
+   const particles=el('weather-particles');
+   check(particles.dataset.weather===kind,'Garden weather is '+kind);
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     check(particles.childElementCount===32&&getComputedStyle(particles.firstElementChild).animationName===animation,kind+' particles animate');
+   }
+ };
+ checkWeather('rain','soft-rain');
+ check(parseFloat(getComputedStyle(document.querySelector('#reward-world .sky-sun')).left)>innerWidth*.7,'Morning sun rises on the east side');
+ const morningColor=document.querySelector('meta[name=theme-color]').content;
+ setLocalHour(14);
+ check(document.body.dataset.period==='afternoon'&&document.querySelector('meta[name=theme-color]').content!==morningColor,'Afternoon changes sky color');
+ check(Math.abs(parseFloat(getComputedStyle(document.querySelector('#reward-world .sky-sun')).left)-innerWidth*.5)<2,'Afternoon sun is centered');
+ checkWeather('leaves','dry-leaf-fall');
+ setLocalHour(21);
+ check(document.body.dataset.theme==='night'&&getComputedStyle(document.querySelector('#reward-world .sky-moon')).display!=='none','Night shows the moon');
+ checkWeather('snow','soft-snow');
+ check(el('reward-title').textContent==='My garden'&&!document.querySelector('[data-rewards]'),'Night still shows the same garden');
  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
  check(!el('world').inert&&el('reward-world').inert&&document.activeElement===el('collection-link'),'Escape returns focus to the task scene');
-el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();document.querySelectorAll('.theme-card')[1].click();check(document.body.dataset.theme==='night','Night theme switches');check(el('collection-label').textContent.endsWith('0'),'No duplicate star reward');el('close-panel').click();await checkEmptySprites('stars');el('menu-toggle').click();document.querySelector('[data-open="achievements"]').click();check(document.querySelectorAll('.badge-card').length===9&&el('panel-content').textContent.includes('Stars collected')&&!el('panel-content').textContent.includes('Flowers planted'),'Night achievements show only star collection badges');el('close-panel').click();el('menu-toggle').click();document.querySelector('[data-open="heatmap"]').click();check(document.querySelectorAll('.heat-calendar .heat-cell').length===new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate(),'Heatmap shows the current month');
+ await checkEmptySprites('flowers');
+ openMenuPanel('achievements');
+ check(document.querySelectorAll('.badge-card').length===3&&el('panel-content').textContent.includes('Flowers planted'),'Achievements display only flower badges at night');
+ el('close-panel').click();
+ openMenuPanel('heatmap');
+ check(document.querySelectorAll('.heat-calendar .heat-cell').length===new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate(),'Heatmap shows the current month');
  const currentMonth=document.querySelector('.heat-month h2').textContent;
  document.querySelector('[aria-label="Previous month"]').click();
  check(document.querySelector('.heat-month h2').textContent!==currentMonth,'Heatmap moves to the previous month');
@@ -173,7 +189,7 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
  el('close-panel').click();
  el('sprites').firstElementChild.click();
  form=el('add-task');
- form.elements.title.value='Earn a night star';
+ form.elements.title.value='Catch a flower at night';
  form.requestSubmit();
  el('close-panel').click();
  const nightTask=el('sprites').querySelector('[data-task]');
@@ -181,10 +197,8 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
  nightTask.click();
  el('confirm-yes').click();
  check(await until(()=>el('task-summary').textContent==='2 of 2 tasks'),'Night task is caught');
- check(el('collection-label').textContent==='My sky · 1','The night catch earns a star after a flower was already awarded');
+ check(el('collection-label').textContent==='My garden · 1','Night cannot award a second daily flower');
  el('collection-link').click();
- check(el('reward-title').textContent==='My sky'&&el('reward-items').querySelectorAll('img').length===1,'The earned star appears in My sky');
- document.querySelector('[data-rewards=flower]').click();
  check(el('reward-items').querySelectorAll('img').length===1,'The earlier garden flower remains saved');
  el('reward-back').click();
  el('sprites').firstElementChild.click();
@@ -195,12 +209,12 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
  for(let step=0;step<20;step++)move('ArrowRight');
  el('sprites').querySelector('[data-task]').click();
  el('confirm-yes').click();
- check(await until(()=>el('catch-attempt').textContent==='Catch 2 of 2'),'A missed star also drops a second time');
+ check(await until(()=>el('catch-attempt').textContent==='Catch 2 of 2'),'A missed flower also drops a second time');
  check(await until(()=>el('catch-controls').hidden),'A second miss stops the catch');
  check(el('task-summary').textContent==='3 of 3 tasks','A missed catch still leaves the task complete');
- check(el('collection-label').textContent==='My sky · 1'&&el('sprites').children.length===10,'A twice-missed star stays out of the collection and the sky stays full');
+ check(el('collection-label').textContent==='My garden · 1'&&el('sprites').children.length===10,'A twice-missed flower stays out of the collection and the sky stays full');
  el('collection-link').click();
- check(el('reward-title').textContent==='My sky'&&el('reward-items').children.length===1,'The star bunch opens the night collection directly');
+ check(el('reward-title').textContent==='My garden'&&el('reward-items').children.length===1,'The flower bunch opens the garden at night');
  el('reward-back').click();
  check(!el('world').inert,'Tasks returns to the task scene');
  el('account-entry').click();
@@ -246,7 +260,7 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
  const samplePlayers=[
    {id:'self',display_name:'You',flower_count:2,star_count:1},
    {id:'friend-a',display_name:'Ari',flower_count:4,star_count:2},
-   {id:'friend-b',display_name:'Kai',flower_count:1,star_count:2}
+   {id:'friend-b',display_name:'Kai',flower_count:2,star_count:8}
  ];
  const fakeFriends=createFriends({from:()=>({
    upsert:async()=>({data:null}),
@@ -256,7 +270,7 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
  document.body.append(ranking);
  await fakeFriends.leaderboard(ranking,'self','You',()=>{},()=>{});
  const positions=[...ranking.querySelectorAll('.ranking-row')].map(row=>row.value);
- check(positions.join(',')==='1,2,2'&&ranking.querySelector('.ranking-self').textContent.includes('You'),'Leaderboard ranks total rewards and shares tied positions');
+ check(positions.join(',')==='1,2,2'&&ranking.querySelector('.ranking-self').textContent.includes('You'),'Leaderboard ranks flowers and shares tied positions');
  ranking.remove();
 
  el('task-summary').click();
@@ -269,7 +283,7 @@ el('menu-toggle').click();document.querySelector('[data-open="theme"]').click();
    document.dispatchEvent(new Event('visibilitychange'));
    check(el('task-list').querySelectorAll('.task-row:not([hidden])').length===0,'Completed rows disappear after 24 hours');
    check(el('add-task').elements.title.value==='Unsubmitted draft','Expiry preserves the task form draft');
-   check(el('task-summary').textContent==='3 of 3 tasks'&&el('collection-label').textContent==='My sky · 1','Expiry preserves progress and rewards');
+   check(el('task-summary').textContent==='3 of 3 tasks'&&el('collection-label').textContent==='My garden · 1','Expiry preserves progress and rewards');
  }finally{Date.now=realNow;}
  el('close-panel').click();
 
