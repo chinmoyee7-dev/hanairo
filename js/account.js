@@ -23,7 +23,23 @@ export function takeAuthError() {
 }
 
 export function connectAccount(client, onSession, onRecovery) {
+  let revision = 0;
   client?.auth.onAuthStateChange((event, session) => {
+    const observed = ++revision;
+    if (event === 'INITIAL_SESSION' && session?.access_token) {
+      // Perform the server check after Supabase releases its auth callback lock.
+      setTimeout(async () => {
+        const {data, error} = await client.auth.getUser(session.access_token);
+        if (observed !== revision) return;
+        if (error?.code === 'user_not_found' || error?.code === 'session_not_found') {
+          onSession(null);
+          await client.auth.signOut({scope: 'local'});
+          return;
+        }
+        onSession(data?.user ?? session.user);
+      }, 0);
+      return;
+    }
     onSession(session?.user ?? null);
     if (event === 'PASSWORD_RECOVERY' && session) onRecovery();
   });
@@ -114,6 +130,7 @@ export function renderAccount(client, body, user, authError = '', recovering = f
   let method = 'email';
   let mode = 'login';
   let verification = null;
+  const identifiers = {email: '', phone: ''};
 
   function render() {
     const email = method === 'email';
@@ -121,11 +138,17 @@ export function renderAccount(client, body, user, authError = '', recovering = f
     const recovery = mode === 'recovery';
     gate.innerHTML = `
       <section class="account-card">
-        <p>Sign in or create an account to save your flowers, and join your friends’ leaderboard.</p>
+        ${recovery ? '<p>Enter your account email to get a password reset link.</p>' : `
+          <div class="account-modes" role="group" aria-label="Account action">
+            <button type="button" class="secondary" data-mode="login" aria-pressed="${!signup}">Log in</button>
+            <button type="button" class="secondary" data-mode="signup" aria-pressed="${signup}">Sign up</button>
+          </div>
+          <p>${signup ? 'Create an account to save flowers to your garden.' : 'Log in to open your garden and saved progress.'}</p>`}
+        ${recovery || verification ? '' : `
         <div class="account-methods" role="group" aria-label="Sign-in method">
           <button type="button" class="secondary" data-method="email" aria-pressed="${email}">Email</button>
           <button type="button" class="secondary" data-method="phone" aria-pressed="${!email}">Phone</button>
-        </div>
+        </div>`}
         <form class="account-fields">
           ${verification ? `
             <p class="form-note" data-code-destination></p>
@@ -133,11 +156,13 @@ export function renderAccount(client, body, user, authError = '', recovering = f
             <button type="submit" class="primary">Verify code</button>
             <button type="button" class="secondary" data-restart>Request a new SMS code</button>` : `
             ${email ? '<label>Email address<input name="email" required type="email" autocomplete="email" placeholder="you@example.com"></label>' : '<label>Phone number<input name="phone" required type="tel" autocomplete="tel" placeholder="+91 98765 43210"></label>'}
-            ${recovery ? '' : `<label>Password<input name="password" required type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="8" aria-describedby="password-help"' : ''}></label>`}
-            ${signup ? `<p id="password-help" class="form-note">${passwordHelp}</p>` : ''}
+            ${recovery ? '' : `<label>${signup ? 'Create password' : 'Password'}<input name="password" required type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="8" aria-describedby="password-help"' : ''}></label>`}
+            ${signup ? `<p id="password-help" class="form-note">${passwordHelp}</p>
+              <label>Confirm password<input name="confirmPassword" required type="password" autocomplete="new-password"></label>` : ''}
+            ${recovery ? '' : '<label class="account-show-password"><input type="checkbox" data-show-password> Show password</label>'}
             <button type="submit" class="primary">${recovery ? 'Send reset link' : signup ? 'Create account' : 'Log in'}</button>
             <div class="account-links">
-              <button type="button" class="secondary" data-mode="${mode === 'login' ? 'signup' : 'login'}">${mode === 'login' ? 'Create account' : 'Back to login'}</button>
+              ${recovery ? '<button type="button" class="secondary" data-mode="login">Back to login</button>' : ''}
               ${email && mode === 'login' ? '<button type="button" class="secondary" data-mode="recovery">Forgot password?</button>' : ''}
             </div>`}
         </form>
@@ -145,15 +170,22 @@ export function renderAccount(client, body, user, authError = '', recovering = f
       </section>`;
     const destination=gate.querySelector('[data-code-destination]');
     if(destination)destination.textContent=`Enter the code sent to ${verification.phone}.`;
+    const identifier=gate.querySelector(`[name="${method}"]`);
+    if(identifier)identifier.value=identifiers[method];
+    const rememberIdentifier=()=>{if(identifier)identifiers[method]=identifier.value;};
     gate.querySelectorAll('[data-method]').forEach(option => option.addEventListener('click', () => {
+      if(method===option.dataset.method)return;
+      rememberIdentifier();
       method = option.dataset.method;
       verification = null;
-      mode = 'login';
       render();
       gate.querySelector('input').focus();
     }));
     gate.querySelectorAll('[data-mode]').forEach(option => option.addEventListener('click', () => {
+      if(mode===option.dataset.mode)return;
+      rememberIdentifier();
       mode = option.dataset.mode;
+      verification = null;
       render();
       gate.querySelector('input').focus();
     }));
@@ -161,6 +193,11 @@ export function renderAccount(client, body, user, authError = '', recovering = f
       verification = null;
       render();
       gate.querySelector('input').focus();
+    });
+    gate.querySelector('[data-show-password]')?.addEventListener('change',event=>{
+      for(const field of gate.querySelectorAll('[name=password], [name=confirmPassword]')){
+        field.type=event.target.checked?'text':'password';
+      }
     });
     gate.querySelector('form').addEventListener('submit', submit);
   }
@@ -176,12 +213,18 @@ export function renderAccount(client, body, user, authError = '', recovering = f
     const controls = [...gate.querySelectorAll('button, input')];
     const needsCode = !verification && method === 'phone' && mode === 'signup';
     const credentials = method === 'email' ? {email, password} : {phone, password};
+    if(!verification)identifiers[method]=fields.get(method);
     if (method === 'phone' && !verification && !/^\+[1-9]\d{7,14}$/.test(phone)) {
       message.textContent = 'Include the country code, such as +91.';
       return;
     }
     if (mode === 'signup' && !verification && !passwordIsValid(password)) {
       message.textContent = passwordHelp + ' Keep it within 72 bytes.';
+      return;
+    }
+    if(mode==='signup'&&!verification&&password!==fields.get('confirmPassword')){
+      message.textContent='The passwords do not match.';
+      form.elements.confirmPassword.focus();
       return;
     }
     controls.forEach(control => { control.disabled = true; });
@@ -211,7 +254,9 @@ export function renderAccount(client, body, user, authError = '', recovering = f
     } catch (error) {
       const friendlyErrors = {
         otp_expired: 'That code expired or was already used. Request a new code.',
-        invalid_credentials: 'Check your email or phone number and password. Email users can reset their password.',
+        invalid_credentials: 'Check your email or phone number and password. Choose Sign up if you need a new account.',
+        user_already_exists: 'That address already has an account. Log in or reset your password.',
+        email_exists: 'That email already has an account. Log in or reset your password.',
         over_email_send_rate_limit: 'Please wait a minute before requesting another email.',
         email_address_not_authorized: 'Public email sign-up is waiting for an email sender to be configured.',
         phone_provider_disabled: 'SMS sign-up is waiting for a messaging provider.'

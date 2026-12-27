@@ -437,6 +437,10 @@ body[data-view=collection] .reward-world { transform: translateX(0); visibility:
 .account-content details summary { cursor: pointer; }
 .account-content details .account-fields { margin-top: 12px; }
 .account-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.account-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.account-modes [aria-pressed=true] { background: var(--accent-dark); color: white; border-color: var(--accent-dark); }
+.account-show-password { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.account-show-password input { width: 16px; height: 16px; accent-color: var(--accent-dark); }
 .account-card > p { color: var(--muted); }
 .account-methods, .account-fields, .social-panel { display: grid; gap: 10px; }
 .account-methods { grid-template-columns: 1fr 1fr; margin-bottom: 18px; }

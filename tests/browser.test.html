@@ -226,7 +226,7 @@ window.addEventListener('load',()=>{
  check(el('panel-title').textContent==='Notifications','Notifications opens from the hamburger menu');
  el('close-panel').click();
 
- const {renderAccount}=await import('/js/account.js');
+ const {connectAccount,renderAccount}=await import('/js/account.js');
  const requests=[];
  const recordAuth=kind=>async values=>{requests.push({kind,...values});return {data:{session:{}}};};
  const fakeClient={auth:{
@@ -241,6 +241,8 @@ window.addEventListener('load',()=>{
    accountTest.querySelector('[name=email]').value='player@example.com';
    const password=accountTest.querySelector('[name=password]');
    if(password)password.value='flower-123';
+   const confirmation=accountTest.querySelector('[name=confirmPassword]');
+   if(confirmation)confirmation.value='flower-123';
    accountTest.querySelector('form').requestSubmit();
  };
  check(!accountTest.querySelector('[name=code]'),'Email sign-in opens with email and password');
@@ -248,6 +250,13 @@ window.addEventListener('load',()=>{
  check(await until(()=>requests[0]?.kind==='login'&&!accountTest.querySelector('[data-mode=signup]').disabled),'Email login uses password authentication');
  check(requests[0].email==='player@example.com'&&requests[0].password==='flower-123','Login submits the email and password entered');
  accountTest.querySelector('[data-mode=signup]').click();
+ check(accountTest.querySelector('[name=email]').value==='player@example.com','Sign up keeps the email entered on the login form');
+ accountTest.querySelector('[name=password]').value='flower-123';
+ accountTest.querySelector('[name=confirmPassword]').value='flower-456';
+ accountTest.querySelector('form').requestSubmit();
+ check(requests.length===1&&accountTest.querySelector('[role=status]').textContent.includes('do not match'),'Sign up rejects mismatched passwords');
+ accountTest.querySelector('[data-show-password]').click();
+ check(accountTest.querySelector('[name=password]').type==='text','Players can check their password before submitting');
  submitAccount();
  check(await until(()=>requests[1]?.kind==='signup'&&!accountTest.querySelector('[data-mode=login]').disabled),'Email sign-up creates a password account');
  check(!accountTest.querySelector('[name=code]'),'Email sign-up has no OTP field');
@@ -256,6 +265,14 @@ window.addEventListener('load',()=>{
  submitAccount();
  check(await until(()=>requests[2]?.kind==='recovery'),'Existing email users can request a password reset link');
  accountTest.remove();
+ let authCallback,staleSession,localSignOut=false;
+ connectAccount({auth:{
+   onAuthStateChange:callback=>{authCallback=callback;},
+   getUser:async()=>({data:{user:null},error:{code:'user_not_found'}}),
+   signOut:async({scope})=>{localSignOut=scope==='local';}
+ }},user=>{staleSession=user;},()=>{});
+ authCallback('INITIAL_SESSION',{access_token:'test-token',user:{id:'deleted-user'}});
+ check(await until(()=>staleSession===null&&localSignOut),'A deleted account’s saved session is signed out');
  const {createFriends}=await import('/js/friends.js');
  const samplePlayers=[
    {id:'self',display_name:'You',flower_count:2,star_count:1},
