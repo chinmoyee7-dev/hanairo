@@ -183,6 +183,8 @@
 }
 body[data-view=collection] .scene-track { transform: translateX(-100%); }
 .reward-world {
+  --garden-mascot-height: clamp(48px, 11dvh, 105px);
+  --garden-bottom: max(12px, env(safe-area-inset-bottom));
   --reward-ink: #243b37;
   --reward-surface: #f2fdff;
   --reward-selected: #d2f39f;
@@ -285,10 +287,32 @@ body[data-view=collection] .scene-track { transform: translateX(-100%); }
 .reward-pages button { min-width: 40px; font-size: 22px; }
 
 @media (max-width: 768px), (max-height: 520px) {
+  .reward-world {
+    --garden-flower-height: clamp(36px, min(15vw, 9dvh), 74px);
+    --garden-mascot-clearance: calc(var(--garden-mascot-height) + var(--garden-bottom) + 46px);
+    --garden-pager-clearance: calc(60px + var(--garden-bottom));
+  }
   .reward-hill {
-    top: 75%;
+    top: min(75%, calc(100% - var(--garden-mascot-clearance) - 16px));
     width: 180%;
     border-radius: 50% 50% 0 0 / 16% 16% 0 0;
+  }
+  .reward-items { inset-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  .reward-items li { left: var(--garden-plant-x); top: var(--garden-plant-base); }
+  .reward-items li:nth-child(1) { --garden-plant-x: 44%; --garden-plant-base: min(82%, calc(100% - var(--garden-pager-clearance))); }
+  .reward-items li:nth-child(2) { --garden-plant-x: 91%; --garden-plant-base: min(87%, calc(100% - var(--garden-pager-clearance))); }
+  .reward-items li:nth-child(3) { --garden-plant-x: 26%; --garden-plant-base: min(86%, calc(100% - var(--garden-mascot-clearance))); }
+  .reward-items li:nth-child(4) { --garden-plant-x: 75%; --garden-plant-base: min(90%, calc(100% - var(--garden-pager-clearance))); }
+  .reward-items li:nth-child(5) { --garden-plant-x: 9%; --garden-plant-base: min(78%, calc(100% - var(--garden-mascot-clearance) - 4px)); }
+  .reward-items li:nth-child(6) { --garden-plant-x: 59%; --garden-plant-base: min(87%, calc(100% - var(--garden-pager-clearance))); }
+  .reward-items img {
+    height: var(--garden-flower-height);
+    max-width: min(11vw, 54px);
+    object-fit: contain;
+    object-position: center bottom;
+  }
+  .garden-companion .garden-reminder {
+    bottom: calc(max(25dvh, var(--garden-mascot-clearance)) + var(--garden-flower-height) - var(--garden-bottom) + 12px);
   }
 }
 .profile-identity { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
@@ -388,7 +412,7 @@ body[data-view=collection] .scene-track { transform: translateX(-100%); }
 .garden-companion {
   position: absolute;
   z-index: 3;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: var(--garden-bottom);
   left: max(12px, env(safe-area-inset-left));
 }
 .garden-mascot {
@@ -399,7 +423,7 @@ body[data-view=collection] .scene-track { transform: translateX(-100%); }
   padding: 3px;
 }
 .garden-mascot img {
-  height: clamp(48px, 11dvh, 105px);
+  height: var(--garden-mascot-height);
   width: auto;
   max-width: 100px;
   object-fit: contain;
@@ -546,9 +570,14 @@ body[data-view=collection] .scene-track { transform: translateX(-100%); }
 }
 
 @media (max-width: 540px) {
+  .reward-world { --garden-mascot-height: clamp(47px, 8dvh, 72px); }
   .reward-header { padding-top: max(13px, env(safe-area-inset-top)); }
   .reward-heading h1 { overflow-wrap: anywhere; }
   .reward-empty { inset: 55% 16px auto; }
-  .reward-pages { bottom: max(14px, env(safe-area-inset-bottom)); }
-  .garden-mascot img { height: clamp(47px, 8dvh, 72px); }
+  .reward-pages {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: auto;
+    transform: none;
+  }
 }

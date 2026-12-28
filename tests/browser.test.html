@@ -358,6 +358,33 @@ window.addEventListener('load',()=>{
  document.querySelector('.hanairo-tour-popover .driver-popover-close-btn').click();
  check(await until(()=>!document.querySelector('.hanairo-tour-popover')&&document.activeElement===el('tutorial-entry')),'Skipping the tutorial restores focus to How to play');
 
+ if(matchMedia('(max-width: 768px), (max-height: 520px)').matches){
+   const {createRewardView}=await import('/js/rewards.js');
+   const garden=createRewardView(el('world'),()=>[],()=>true,()=>{},()=>document.body.dataset.period,()=>{});
+   const entries=Array.from({length:12},(_,index)=>({date:`2026-12-${String(index+1).padStart(2,'0')}`,type:'flower'}));
+   garden.open({name:'Garden test',entries});
+   await until(()=>Math.abs(el('reward-world').getBoundingClientRect().left)<1);
+   const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+   async function checkPlantSpacing(){
+     const flowers=[...el('reward-items').querySelectorAll('img')];
+     await Promise.all(flowers.map(flower=>flower.decode()));
+     const companions=['reward-back','garden-reminder','reward-pages'].map(id=>el(id).getBoundingClientRect());
+     // Check the full horizontal sweep from the flower's resting position.
+     const bounds=flowers.map(flower=>{
+       const {left,right,top,bottom}=flower.parentElement.getBoundingClientRect();
+       return {left:left-3,right:right+3,top:top-2,bottom:bottom+2};
+     });
+     return bounds.length===6&&!intersects(companions[0],companions[2])&&bounds.every((box,index)=>box.left>=0&&box.right<=innerWidth&&
+       !companions.some(control=>intersects(box,control))&&
+       !bounds.slice(index+1).some(other=>intersects(box,other)))&&
+       Math.max(...bounds.map(box=>box.right))-Math.min(...bounds.map(box=>box.left))>innerWidth*.8;
+   }
+   check(await checkPlantSpacing(),'Six flowers span the mobile field with room for the mascot and navigation');
+   el('reward-next').click();
+   check(el('reward-page').textContent==='2 / 2'&&await checkPlantSpacing(),'Later flower varieties also have room to sway');
+   garden.close();
+ }
+
  showResult('PASS','PASS');
  localStorage.removeItem('hanairo-browser-test');
  sessionStorage.removeItem('qa-reloaded');
