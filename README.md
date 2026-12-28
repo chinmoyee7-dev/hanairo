@@ -12,9 +12,9 @@ Completed tasks disappear from the task list 24 hours after completion. Their ac
 
 Tap the flower bunch at the bottom right to visit your garden. Swipe right or tap your mascot to return to the main screen. The mascot gives a friendly reminder every five seconds. Tap empty space in either scene for a little encouragement.
 
-The sky follows the device’s local time. Morning starts at 6 a.m. with the sun in the east and soft birdsong when Sound is enabled. Afternoon starts at noon with the sun in the center. At 6 p.m. the moon appears. Tap the upper part of the garden for morning rain, afternoon leaves, or nighttime snow. Achievements show flower badges. The activity heat map has a separate view for each month.
+The sky follows the device’s local time. Morning starts at 6 a.m. with the sun in the east. Afternoon starts at noon with the sun in the center. At 6 p.m. the moon appears. The supplied daytime recording plays from 6 a.m. to 6 p.m. and the nighttime recording plays from 6 p.m. to 6 a.m. when Sound is enabled. Tap the upper part of the garden for morning rain, afternoon leaves, or nighttime snow. Achievements show flower badges. The activity heat map has a separate view for each month.
 
-Morning birdsong is [Bird singing by Jc Guan](https://commons.wikimedia.org/wiki/File:Bird_singing.ogg), released into the public domain.
+The earlier [Bird singing recording by Jc Guan](https://commons.wikimedia.org/wiki/File:Bird_singing.ogg), released into the public domain, is retained in the audio assets.
 
 ## Online accounts
 

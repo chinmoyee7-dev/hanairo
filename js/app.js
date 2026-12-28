@@ -66,17 +66,17 @@ const encouragements = [
   world.addEventListener('click',event=>{
     if(!fall&&!world.inert&&!event.target.closest('button'))toast(nextEncouragement());
   });
-  const wind=$('wind');
-  const birds=$('morning-birds');
-  wind.volume=.12;
-  birds.volume=.16;
+  const ambience=$('ambience');
+  const dayAmbienceSrc=ambience.getAttribute('src');
+  ambience.volume=.8;
   let audioActivated=false;
   function syncAmbience(){
+    const src=period==='night'?ambience.dataset.nightSrc:dayAmbienceSrc;
+    const changed=ambience.getAttribute('src')!==src;
+    if(changed)ambience.setAttribute('src',src);
     const audible=audioActivated&&state.sound&&!document.hidden;
-    for(const [track,play] of [[wind,audible],[birds,audible&&period==='morning']]){
-      if(!play)track.pause();
-      else if(track.paused)track.play().catch(()=>{});
-    }
+    if(!audible)ambience.pause();
+    else if(changed||ambience.paused)ambience.play().catch(()=>{});
   }
   for(const event of ['click','keydown'])document.addEventListener(event,input=>{
     if(!input.isTrusted)return;
