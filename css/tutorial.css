@@ -1,4 +1,4 @@
-.hanairo-tutorial-active .scene-track { transition: none; }
+.hanairo-tutorial-active :is(.scene-track, .reward-hill) { transition: none; }
 .hanairo-tutorial-active .menu button { animation: none; }
 
 .driver-popover.hanairo-tour-popover {

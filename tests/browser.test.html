@@ -19,6 +19,7 @@
         <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
       </div>
     </div>
+    <div class="reward-hill" aria-hidden="true"></div>
     <div class="scene-track">
     <main class="world" id="world" aria-label="Hanairo task world">
       <header class="header"><button class="brand" id="home" aria-label="Hanairo home"><img src="/assets/hanairo-logo.png" alt=""><span>Hanairo</span></button><div class="header-actions"><button type="button" id="account-entry" class="reward-control" data-open="account">Log in / Sign up</button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i><span id="notification-dot" class="notification-dot" hidden aria-hidden="true"></span></button></div></header>
@@ -33,7 +34,6 @@
       <div id="toast" class="toast" role="status" hidden></div>
     </main>
     <section id="reward-world" class="reward-world" aria-labelledby="reward-title" inert>
-      <div class="reward-hill" aria-hidden="true"></div>
       <button type="button" id="reward-weather" class="reward-weather" aria-label="Make it rain"></button>
       <div id="weather-particles" class="weather-particles" aria-hidden="true"></div>
       <header class="reward-header">
@@ -145,7 +145,10 @@ window.addEventListener('load',()=>{
  steerToward(el('falling-layer').firstElementChild);
  check(await until(()=>el('task-summary').textContent==='1 of 1 tasks'),'The mascot can collect on the second catch');
  check(el('sprites').children.length===10&&!el('sprites').querySelector('[data-task]'),'The sky stays full after every task is collected');
- check(getComputedStyle(el('reward-world')).overflowX==='clip','The garden field stays within its scene during the slide');
+ const field=document.querySelector('.reward-hill');
+ const viewport=document.querySelector('.scene-viewport');
+ check(field.parentElement===viewport&&field.getBoundingClientRect().top>=innerHeight-1,
+   'The shared garden field is out of view on the task screen');
  const gardenButton=el('collection-link').getBoundingClientRect();
  check(el('collection-link').contains(document.elementFromPoint(gardenButton.x+gardenButton.width/2,gardenButton.y+gardenButton.height/2)),
    'My garden remains reachable from the task screen');
@@ -154,7 +157,6 @@ window.addEventListener('load',()=>{
  el('close-panel').click();check(el('collection-label').textContent.endsWith('1'),'Exactly one daily reward appears');el('collection-link').click();
  check(document.body.dataset.view==='collection'&&el('world').inert,'The flower bunch opens the full-screen garden');
  if(matchMedia('(max-width: 768px), (max-height: 520px)').matches){
-   const field=document.querySelector('.reward-hill');
    check(field.offsetWidth>el('reward-world').clientWidth&&getComputedStyle(field).borderBottomLeftRadius==='0px',
      'The mobile garden field extends past both sides and fills the bottom');
  }
@@ -165,6 +167,13 @@ window.addEventListener('load',()=>{
    el('world').getBoundingClientRect().right===el('reward-world').getBoundingClientRect().left&&
    getComputedStyle(el('world')).backgroundColor===getComputedStyle(el('reward-world')).backgroundColor,
    'Both scenes touch edge to edge over one continuous sky');
+ const fieldSpansMidSlide=()=>{
+   const seam=el('reward-world').getBoundingClientRect().left;
+   const ground=field.getBoundingClientRect();
+   return seam>innerWidth*.15&&seam<innerWidth*.85&&ground.top<innerHeight-2&&ground.left<0&&ground.right>innerWidth;
+ };
+ const animated=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(animated)check(await until(fieldSpansMidSlide),'The field spans the viewport while sliding into the garden');
  const swipeReward=(dx,dy)=>{
    const target=el('reward-weather');
    target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch',isPrimary:true,pointerId:1,clientX:40,clientY:160}));
@@ -206,7 +215,9 @@ window.addEventListener('load',()=>{
  check(el('reward-title').textContent==='My garden'&&!document.querySelector('[data-rewards]'),'Night still shows the same garden');
  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
  check(!el('world').inert&&el('reward-world').inert&&document.activeElement===el('collection-link'),'Escape returns focus to the task scene');
- check(await until(()=>Math.abs(el('world').getBoundingClientRect().left)<1),'The continuous slide settles back at the tasks');
+ if(animated)check(await until(fieldSpansMidSlide),'The field spans the viewport while sliding back to tasks');
+ check(await until(()=>Math.abs(el('world').getBoundingClientRect().left)<1&&field.getBoundingClientRect().top>=innerHeight-1),
+   'The slide settles back at the tasks with the field out of view');
  await checkEmptySprites('flowers');
  openMenuPanel('achievements');
  check(document.querySelectorAll('.badge-card').length===3&&el('panel-content').textContent.includes('Flowers planted'),'Achievements display only flower badges at night');
