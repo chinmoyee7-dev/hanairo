@@ -8,8 +8,9 @@
 </head>
 <body data-theme="day" data-period="morning">
   <audio id="wind" src="/assets/audio/breeze.wav" preload="none" loop></audio>
+  <audio id="morning-birds" src="/assets/audio/morning-birds.mp3" preload="none" loop></audio>
   <div class="scene-viewport">
-    <main class="world" id="world" aria-label="Hanairo task world">
+    <div class="shared-sky" aria-hidden="true">
       <canvas id="sky" aria-hidden="true"></canvas>
       <span class="sky-moon" aria-hidden="true"></span>
       <div class="day-scenery" aria-hidden="true">
@@ -18,6 +19,9 @@
         <img class="sky-sun" src="/assets/world/sprites/sun.png" alt="">
         <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
       </div>
+    </div>
+    <div class="scene-track">
+    <main class="world" id="world" aria-label="Hanairo task world">
       <header class="header"><button class="brand" id="home" aria-label="Hanairo home"><img src="/assets/hanairo-logo.png" alt=""><span>Hanairo</span></button><div class="header-actions"><button type="button" id="account-entry" class="reward-control" data-open="account">Log in / Sign up</button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div></header>
       <section class="day-status" aria-live="polite"><span id="date-label"></span><button id="task-summary" class="summary">0 of 0 tasks</button><div class="meter" role="progressbar" aria-label="Today's completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div><div class="sky-pages" id="sky-pages" hidden><button id="sky-prev" aria-label="Previous task page">‹</button><span id="sky-page-label"></span><button id="sky-next" aria-label="Next task page">›</button></div></section>
       <div id="sprites" class="sprites" aria-label="Today's tasks"></div>
@@ -29,15 +33,7 @@
       <div id="toast" class="toast" role="status" hidden></div>
     </main>
     <section id="reward-world" class="reward-world" aria-labelledby="reward-title" inert>
-      <canvas id="reward-sky" class="reward-sky" aria-hidden="true"></canvas>
-      <span class="sky-moon" aria-hidden="true"></span>
-      <div class="day-scenery reward-day-scenery" aria-hidden="true">
-        <img class="sky-cloud sky-cloud-left" src="/assets/world/sprites/cloud.png" alt="">
-        <img class="sky-cloud sky-cloud-right" src="/assets/world/sprites/cloud.png" alt="">
-        <img class="sky-sun" src="/assets/world/sprites/sun.png" alt="">
-        <img class="sky-cloud sky-cloud-center" src="/assets/world/sprites/cloud.png" alt="">
-        <div class="reward-hill"></div>
-      </div>
+      <div class="reward-hill" aria-hidden="true"></div>
       <button type="button" id="reward-weather" class="reward-weather" aria-label="Make it rain"></button>
       <div id="weather-particles" class="weather-particles" aria-hidden="true"></div>
       <header class="reward-header">
@@ -47,7 +43,14 @@
         </div>
       </header>
       <div class="reward-empty"><p id="reward-empty" hidden></p><button type="button" id="reward-login" class="reward-control" hidden>Log in / Sign up</button></div>
-      <button type="button" id="reward-back" class="reward-control reward-back" aria-label="Back to tasks">←</button>
+      <div class="garden-companion">
+        <p id="garden-reminder" class="garden-reminder" hidden></p>
+        <button type="button" id="reward-back" class="garden-mascot" aria-label="Return to tasks">
+          <img id="garden-mascot-image" src="/assets/world/sprites/mascot.png" alt="">
+          <span>Back to tasks</span>
+        </button>
+      </div>
+      <p id="garden-encouragement" class="garden-encouragement" role="status" hidden></p>
       <ul id="reward-items" class="reward-items"></ul>
       <nav id="reward-pages" class="reward-pages" aria-label="Collection pages" hidden>
         <button type="button" id="reward-prev" class="reward-control" aria-label="Previous rewards">‹</button>
@@ -55,6 +58,7 @@
         <button type="button" id="reward-next" class="reward-control" aria-label="Next rewards">›</button>
       </nav>
     </section>
+    </div>
   </div>
   <dialog id="panel" class="panel"><div class="panel-top"><h1 id="panel-title"></h1><button id="close-panel" class="close" aria-label="Close panel">×</button></div><div id="panel-content"></div></dialog>
   <dialog id="confirm" class="confirm"><h2>Did you complete your task?</h2><p id="confirm-task"></p><div class="confirm-buttons"><button id="confirm-no" class="secondary" aria-label="No, not yet">No</button><button id="confirm-yes" class="primary" aria-label="Yes, completed">Yes</button></div></dialog>

@@ -1,9 +1,7 @@
-import { renderSky } from './world.js';
-
 // The six garden positions are taken from the planted flowers in the mockup.
 const gardenSpots = [
   [41.3, 80, 'violet'], [82.7, 84, 'rose'], [22, 94.3, 'rose'],
-  [62, 90.4, 'poppy'], [6.6, 87.5, 'daisy'], [93.5, 90.4, 'daisy']
+  [62, 90.4, 'poppy'], [14, 84, 'daisy'], [93.5, 90.4, 'daisy']
 ];
 const weatherByPeriod = {
   morning: {type: 'rain', label: 'Make it rain', duration: 850},
@@ -12,15 +10,21 @@ const weatherByPeriod = {
 };
 const laterFlowers = ['sunflower', 'tulip', 'cornflower', 'lavender', 'lily', 'daffodil'];
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const returnMessages = [
+  'Shall we finish a little task together?',
+  'Come back to your tasks and help our garden grow.',
+  'Ready for another tiny win? Tap me to go back.',
+  'One small task can plant something lovely.',
+  'Tap me when you’re ready to finish your next task.'
+];
 
-export function createRewardView(world, getRewards, canSaveRewards, openAccount, getPeriod) {
+export function createRewardView(world, getRewards, canSaveRewards, openAccount, getPeriod, encourage) {
   const view = document.getElementById('reward-world');
   const title = document.getElementById('reward-title');
   const count = document.getElementById('reward-count');
   const empty = document.getElementById('reward-empty');
   const login = document.getElementById('reward-login');
   const items = document.getElementById('reward-items');
-  const sky = document.getElementById('reward-sky');
   const pages = document.getElementById('reward-pages');
   const pageLabel = document.getElementById('reward-page');
   const previous = document.getElementById('reward-prev');
@@ -28,8 +32,11 @@ export function createRewardView(world, getRewards, canSaveRewards, openAccount,
   const trigger = document.getElementById('collection-link');
   const weatherButton = document.getElementById('reward-weather');
   const weather = document.getElementById('weather-particles');
+  const reminder = document.getElementById('garden-reminder');
+  const encouragement = document.getElementById('garden-encouragement');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let weatherTimer;
+  let weatherTimer, reminderTimer, encouragementTimer;
+  let reminderIndex = 0;
   let page = 0;
   let swipe;
   let friend;
@@ -38,7 +45,7 @@ export function createRewardView(world, getRewards, canSaveRewards, openAccount,
     return document.body.dataset.view === 'collection';
   }
 
-  function drawSky() {
+  function refreshWeather() {
     if (!isOpen()) return;
     const period = getPeriod();
     const {type, label} = weatherByPeriod[period];
@@ -47,7 +54,6 @@ export function createRewardView(world, getRewards, canSaveRewards, openAccount,
       weather.dataset.weather = type;
     }
     weatherButton.setAttribute('aria-label', label);
-    renderSky(sky, period);
   }
 
   function render() {
@@ -82,7 +88,14 @@ export function createRewardView(world, getRewards, canSaveRewards, openAccount,
       item.append(image);
       return item;
     }));
-    drawSky();
+    refreshWeather();
+  }
+
+  function remind() {
+    if (document.hidden) return;
+    reminder.textContent = returnMessages[reminderIndex];
+    reminderIndex = (reminderIndex + 1) % returnMessages.length;
+    reminder.hidden = false;
   }
 
   function open(collection) {
@@ -93,12 +106,19 @@ export function createRewardView(world, getRewards, canSaveRewards, openAccount,
     view.inert = false;
     title.focus({ preventScroll: true });
     world.inert = true;
+    clearInterval(reminderTimer);
+    remind();
+    reminderTimer = setInterval(remind, 5000);
   }
 
   function close() {
     swipe = undefined;
     friend = undefined;
     clearWeather();
+    clearInterval(reminderTimer);
+    clearTimeout(encouragementTimer);
+    reminder.hidden = true;
+    encouragement.hidden = true;
     delete document.body.dataset.view;
     world.inert = false;
     trigger.focus({ preventScroll: true });
@@ -129,6 +149,15 @@ export function createRewardView(world, getRewards, canSaveRewards, openAccount,
     weatherTimer = setTimeout(clearWeather, duration + 2850);
   });
 
+  view.addEventListener('click', event => {
+    const control = event.target.closest('button');
+    if (!isOpen() || event.target.closest('.reward-items li') || (control && control !== weatherButton)) return;
+    encouragement.textContent = encourage();
+    encouragement.hidden = false;
+    clearTimeout(encouragementTimer);
+    encouragementTimer = setTimeout(() => { encouragement.hidden = true; }, 3600);
+  });
+
   view.addEventListener('pointerdown', event => {
     const control = event.target.closest('button');
     if (!isOpen() || !event.isPrimary || event.pointerType !== 'touch' ||
@@ -156,7 +185,5 @@ export function createRewardView(world, getRewards, canSaveRewards, openAccount,
   });
   previous.addEventListener('click', () => { page--; render(); });
   next.addEventListener('click', () => { page++; render(); });
-  window.addEventListener('resize', drawSky);
-  window.addEventListener('hanairo-art-ready', drawSky);
-  return { open, close, isOpen, drawSky, refresh: () => { if (isOpen()) render(); } };
+  return { open, close, isOpen, refreshWeather, refresh: () => { if (isOpen()) render(); } };
 }

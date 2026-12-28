@@ -4,6 +4,21 @@ import { createRewardView } from './rewards.js';
 import { accountClient, connectAccount, renderAccount, takeAuthError } from './account.js';
 import { createFriends } from './friends.js';
 
+const encouragements = [
+  'Small steps grow beautiful things.',
+  'Look at you making a little magic!',
+  'One tiny win is still a win.',
+  'Take a breath. You’re growing at your own pace.',
+  'Today is a good day to start small.',
+  'A little progress looks lovely on you.',
+  'Your effort is worth a petal parade!',
+  'You’re growing something good, one step at a time.',
+  'You deserve a sunny little moment.',
+  'A quiet day can still bloom.',
+  'Give yourself credit for showing up.',
+  'Even the tallest flowers started as tiny seeds.'
+];
+
 (function(){
   'use strict';
   const $=id=>document.getElementById(id),testStorageKey=document.documentElement.dataset.storageKey;
@@ -30,7 +45,13 @@ import { createFriends } from './friends.js';
   let today=C.dateKey(),menuOpen=false,panelName='',filterDate=today,editing=null,selectedTask=null,fall=null,mascotX=.5,skyPage=0,toastTimer,taskExpiryTimer,audioContext;
   const world=$('world'),panel=$('panel'),confirm=$('confirm'),sprites=$('sprites'),mascot=$('mascot'),menu=$('menu');
   let period;
-  const rewards=createRewardView(world,()=>Object.values(state.rewards),canSaveRewards,()=>openPanel('account'),()=>period);
+  let encouragementIndex=0;
+  function nextEncouragement(){
+    const message=encouragements[encouragementIndex];
+    encouragementIndex=(encouragementIndex+1)%encouragements.length;
+    return message;
+  }
+  const rewards=createRewardView(world,()=>Object.values(state.rewards),canSaveRewards,()=>openPanel('account'),()=>period,nextEncouragement);
   const mascotImage=$('mascot-image'),sky=$('sky'),collectionIcon=$('collection-icon');
   const mascots={
     bunny:{label:'Bunny',src:A.art.mascot,bucket:[.5,.72]},
@@ -42,20 +63,28 @@ import { createFriends } from './friends.js';
   const button=(label,cls,fn)=>{const b=node('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
   const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{toast('Progress could not be saved on this device.');}};
   const toast=text=>{const t=$('toast');t.textContent=text;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3800);};
+  world.addEventListener('click',event=>{
+    if(!fall&&!world.inert&&!event.target.closest('button'))toast(nextEncouragement());
+  });
   const wind=$('wind');
+  const birds=$('morning-birds');
   wind.volume=.12;
+  birds.volume=.16;
   let audioActivated=false;
-  function syncWind(){
-    if(!state.sound||document.hidden){wind.pause();return;}
-    if(audioActivated&&wind.paused)wind.play().catch(()=>{});
+  function syncAmbience(){
+    const audible=audioActivated&&state.sound&&!document.hidden;
+    for(const [track,play] of [[wind,audible],[birds,audible&&period==='morning']]){
+      if(!play)track.pause();
+      else if(track.paused)track.play().catch(()=>{});
+    }
   }
   for(const event of ['click','keydown'])document.addEventListener(event,input=>{
     if(!input.isTrusted)return;
     audioActivated=true;
-    syncWind();
+    syncAmbience();
     if(event==='click')sound();
   },true);
-  document.addEventListener('visibilitychange',syncWind);
+  document.addEventListener('visibilitychange',syncAmbience);
   function sound(kind='click'){
     if(!state.sound)return;
     try{
@@ -85,7 +114,8 @@ import { createFriends } from './friends.js';
     document.body.dataset.theme=period==='night'?'night':'day';
     document.querySelector('meta[name=theme-color]').content=A.skyColors[period][0];
     A.renderSky(sky,period);
-    rewards.drawSky();
+    rewards.refreshWeather();
+    syncAmbience();
   }
   function render(){
     updateSky();
@@ -171,6 +201,7 @@ import { createFriends } from './friends.js';
     const {type,name}=state.mascot;
     const {src,label}=mascots[type];
     mascotImage.setAttribute('src',src);
+    $('garden-mascot-image').setAttribute('src',src);
     mascot.dataset.type=type;
     $('mascot-name').textContent=name;
     $('mascot-name').hidden=!name;
@@ -456,7 +487,7 @@ import { createFriends } from './friends.js';
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&panel.open&&panelName==='tasks')refreshTaskListVisibility($('task-list'));
   });
-  function renderSound(body){const row=node('div','setting-row'),toggle=button(state.sound?'On':'Off','toggle',()=>{state.sound=!state.sound;save();syncWind();if(state.sound)sound();render();renderPanel('sound');});toggle.setAttribute('aria-pressed',String(state.sound));row.append(node('span','','Background and interaction sounds'),toggle);body.append(row);}
+  function renderSound(body){const row=node('div','setting-row'),toggle=button(state.sound?'On':'Off','toggle',()=>{state.sound=!state.sound;save();syncAmbience();if(state.sound)sound();render();renderPanel('sound');});toggle.setAttribute('aria-pressed',String(state.sound));row.append(node('span','','Background and interaction sounds'),toggle);body.append(row);}
   function stat(label,value){const e=node('div','stat');e.append(node('strong','',String(value)),node('small','',label));return e;}
   function renderAchievements(body){C.unlock(state,today);save();const groups=C.badgeDefinitions();for(const g of groups){const section=node('section','badge-group');section.append(node('h2','',g.title));const grid=node('div','badge-grid');g.thresholds.forEach((n,i)=>{const unlocked=state.badges[`${g.key}-${n}`],card=node('div',`badge-card${unlocked?'':' locked'}`),art=node('div','badge-art');art.style.backgroundImage=`url("assets/badges/${g.sheet}.png")`;art.style.backgroundPositionX=['7%','50%','93%'][i];art.setAttribute('role','img');art.setAttribute('aria-label',g.label(n)+' badge');card.append(art,node('span','',g.label(n)),node('small','',unlocked?`Earned ${unlocked}`:'Locked'));grid.append(card);});section.append(grid);body.append(section);}}
   function renderHeatmap(body){
@@ -669,7 +700,7 @@ import { createFriends } from './friends.js';
     markVisit();
     renderMascot();
     render();
-    syncWind();
+    syncAmbience();
     if(accountPanelOpen){
       renderPanel('account');
       const title=$('panel-title');
