@@ -30,7 +30,7 @@ const encouragements = [
   const backend=testStorageKey?null:accountClient();
   const friends=createFriends(backend);
   let activeUser=null,storageKey=KEY,state=guestProgress(),rewardSync=Promise.resolve();
-  const firstVisit=!testStorageKey&&state.visits.length===0;
+  let mascotSync=Promise.resolve();
   function savedValue(key){
     return localStorage.getItem(key)||(legacyKey&&localStorage.getItem(legacyKey+key.slice(KEY.length)));
   }
@@ -44,7 +44,7 @@ const encouragements = [
     return progress;
   }
   function canSaveRewards(){return Boolean(activeUser||testStorageKey);}
-  let today=C.dateKey(),menuOpen=false,panelName='',filterDate=today,editing=null,selectedTask=null,fall=null,mascotX=.5,skyPage=0,toastTimer,taskExpiryTimer,audioContext;
+  let today=C.dateKey(),menuOpen=false,panelName='',filterDate=today,editing=null,selectedTask=null,fall=null,mascotX=.5,skyPage=0,toastTimer,taskExpiryTimer,taskStartTimer,audioContext;
   const world=$('world'),panel=$('panel'),confirm=$('confirm'),sprites=$('sprites'),mascot=$('mascot'),menu=$('menu');
   let period;
   let encouragementIndex=0;
@@ -64,10 +64,10 @@ const encouragements = [
   });
   const mascotImage=$('mascot-image'),sky=$('sky'),collectionIcon=$('collection-icon');
   const mascots={
-    bunny:{label:'Bunny',src:A.art.mascot,bucket:[.5,.72]},
-    dog:{label:'Dog',src:'assets/mascots/dog.png',bucket:[.52,.69]},
-    cat:{label:'Cat',src:'assets/mascots/cat.png',bucket:[.60,.71]},
-    panda:{label:'Panda',src:'assets/mascots/panda.png',bucket:[.49,.68]}
+    bunny:{label:'Bunny',bucket:[.5,.72]},
+    dog:{label:'Dog',bucket:[.52,.69]},
+    cat:{label:'Cat',bucket:[.60,.71]},
+    panda:{label:'Panda',bucket:[.49,.68]}
   };
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
   const button=(label,cls,fn)=>{const b=node('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
@@ -165,9 +165,24 @@ const encouragements = [
     image.alt='';
     return image;
   }
-  function activeTasks(){return C.taskDate(state,today).filter(task=>task.status==='open'||task.status==='ready');}
+  function activeTasks(now=Date.now()){return C.taskDate(state,today).filter(task=>C.taskIsPlayable(task,now));}
   function renderSprites(){
-    const active=activeTasks();
+    const now=Date.now();
+    const active=activeTasks(now);
+    clearTimeout(taskStartTimer);
+    let nextStart=Infinity;
+    for(const task of C.taskDate(state,today)){
+      if(task.status!=='open')continue;
+      const start=C.taskStartAt(task);
+      if(start>now)nextStart=Math.min(nextStart,start);
+    }
+    if(Number.isFinite(nextStart)){
+      taskStartTimer=setTimeout(()=>{
+        updateDate();
+        renderSprites();
+        if(panel.open&&panelName==='tasks')refreshTaskListVisibility($('task-list'));
+      },nextStart-now);
+    }
     const pageSize=taskSpots.length,pages=Math.max(1,Math.ceil(active.length/pageSize));
     skyPage=Math.min(skyPage,pages-1);
     sprites.replaceChildren();
@@ -209,9 +224,11 @@ const encouragements = [
   }
   function renderMascot(){
     const {type,name}=state.mascot;
-    const {src,label}=mascots[type];
-    mascotImage.setAttribute('src',src);
+    const {label}=mascots[type];
+    const src=A.mascotSource(type);
+    if(mascotImage.getAttribute('src')!==src)mascotImage.setAttribute('src',src);
     $('garden-mascot-image').setAttribute('src',src);
+    if(panel.open&&panelName==='account')panel.querySelector('.profile-avatar')?.setAttribute('src',src);
     mascot.dataset.type=type;
     $('mascot-name').textContent=name;
     $('mascot-name').hidden=!name;
@@ -371,7 +388,7 @@ const encouragements = [
     const options=node('fieldset','mascot-options');
     options.append(node('legend','','Choose your mascot'));
     for(const type of C.mascotTypes){
-      const {src,label}=mascots[type];
+      const {label}=mascots[type];
       const option=node('label','mascot-option');
       const radio=node('input');
       radio.type='radio';
@@ -379,7 +396,7 @@ const encouragements = [
       radio.value=type;
       radio.checked=type===state.mascot.type;
       const image=node('img');
-      image.src=src;
+      image.src=A.mascotSource(type);
       image.alt='';
       option.append(radio,image,node('span','',label));
       options.append(option);
@@ -394,10 +411,13 @@ const encouragements = [
     form.append(options,nameLabel,node('button','primary','Save mascot'));
     form.addEventListener('submit',event=>{
       event.preventDefault();
-      state.mascot=C.normalizeMascot(Object.fromEntries(new FormData(form)));
+      const next=C.normalizeMascot(Object.fromEntries(new FormData(form)));
+      if(activeUser&&state.mascot.type!==next.type)state.mascotSyncPending=true;
+      state.mascot=next;
       renderMascot();
       panel.close();
       save();
+      if(state.mascotSyncPending)syncMascot();
     });
     body.append(form);
   }
@@ -443,10 +463,10 @@ const encouragements = [
       const status={done:'Collected',missed:'Completed · both catches missed',ready:'Ready to collect',open:'To do'};
       const expiresAt=C.taskListExpiresAt(task);
       if(expiresAt!==null)row.dataset.expiresAt=expiresAt;
-      info.append(
-        node('div','task-name',task.title),
-        node('div','task-meta',[task.time||'Any time',status[task.status]].join(' · '))
-      );
+      const meta=node('div','task-meta');
+      meta.append(`${task.time||'Any time'} · `,node('span','task-state',status[task.status]));
+      if(task.status==='open')row.dataset.startsAt=C.taskStartAt(task);
+      info.append(node('div','task-name',task.title),meta);
       row.append(node('span','task-index',String(task.number)),info,actions);
       if(task.status==='open'){
         actions.append(button('Edit','',()=>{editing=task.id;renderPanel('tasks');}));
@@ -462,14 +482,16 @@ const encouragements = [
       }
       if(task.date===today&&(task.status==='open'||task.status==='ready')){
         const play=button('Go','',()=>{
-          panel.close();
           const index=activeTasks().findIndex(active=>active.id===task.id);
-          skyPage=Math.floor(Math.max(0,index)/taskSpots.length);
+          if(index<0)return;
+          panel.close();
+          skyPage=Math.floor(index/taskSpots.length);
           renderSprites();
           const sprite=[...sprites.children].find(element=>element.dataset.task===task.id);
           sprite?.click();
         });
         play.setAttribute('aria-label','Open task '+task.number);
+        play.dataset.taskLaunch='';
         actions.append(play);
       }
       list.append(row);
@@ -480,19 +502,27 @@ const encouragements = [
   function refreshTaskListVisibility(list){
     clearTimeout(taskExpiryTimer);
     const now=Date.now();
-    let nextExpiry=Infinity;
+    let nextRefresh=Infinity;
     let hasVisibleTasks=false;
     for(const row of list.querySelectorAll('.task-row')){
       const expiry=row.dataset.expiresAt===undefined?Infinity:Number(row.dataset.expiresAt);
       row.hidden=expiry<=now;
       if(!row.hidden){
         hasVisibleTasks=true;
-        nextExpiry=Math.min(nextExpiry,expiry);
+        nextRefresh=Math.min(nextRefresh,expiry);
+        if(row.dataset.startsAt!==undefined){
+          const start=Number(row.dataset.startsAt);
+          const scheduled=start>now;
+          row.querySelector('.task-state').textContent=scheduled?'Scheduled':'To do';
+          const launch=row.querySelector('[data-task-launch]');
+          if(launch)launch.hidden=scheduled;
+          if(scheduled)nextRefresh=Math.min(nextRefresh,start);
+        }
       }
     }
     list.querySelector('.empty').hidden=hasVisibleTasks;
-    if(Number.isFinite(nextExpiry)){
-      taskExpiryTimer=setTimeout(()=>refreshTaskListVisibility(list),Math.min(nextExpiry-now,2147483647));
+    if(Number.isFinite(nextRefresh)){
+      taskExpiryTimer=setTimeout(()=>refreshTaskListVisibility(list),Math.min(nextRefresh-now,2147483647));
     }
   }
   document.addEventListener('visibilitychange',()=>{
@@ -589,7 +619,7 @@ const encouragements = [
   }
 
   function renderMyAccount(body){
-    renderAccount(backend,body,activeUser,authError,recoveringPassword,()=>{recoveringPassword=false;});
+    renderAccount(backend,body,activeUser,authError,recoveringPassword,()=>{recoveringPassword=false;},state.mascot.type);
     authError='';
   }
 
@@ -598,6 +628,15 @@ const encouragements = [
   }
 
   let incomingRequests=[],notificationRevision=0;
+  function renderRequestIndicator(){
+    const pending=incomingRequests.length;
+    $('notification-dot').hidden=!pending;
+    $('notification-count').hidden=!pending;
+    $('notification-count').textContent=String(pending);
+    $('menu-toggle').setAttribute('aria-label',pending
+      ? `Open menu, ${pending} pending friend request${pending===1?'':'s'}`
+      : 'Open menu');
+  }
   async function refreshNotifications(){
     const id=activeUser?.id;
     const revision=++notificationRevision;
@@ -605,8 +644,7 @@ const encouragements = [
       const requests=id?await friends.incoming(id):[];
       if(revision!==notificationRevision||id!==activeUser?.id)return;
       incomingRequests=requests;
-      const count=$('notification-count');
-      if(count){count.hidden=!requests.length;count.textContent=String(requests.length);}
+      renderRequestIndicator();
       if(panel.open&&panelName==='notifications')renderPanel('notifications');
     }catch{
       if(panel.open&&panelName==='notifications'&&revision===notificationRevision){
@@ -667,6 +705,30 @@ const encouragements = [
     });
   }
 
+  function syncMascot(){
+    const id=activeUser?.id,progress=state;
+    if(!id)return;
+    const current=()=>activeUser?.id===id&&state===progress;
+    mascotSync=mascotSync.then(async()=>{
+      if(!current())return;
+      const {type}=progress.mascot;
+      if(progress.mascotSyncPending){
+        await friends.setMascot(id,type,progress.profile);
+        if(current()&&progress.mascot.type===type){
+          progress.mascotSyncPending=false;
+          save();
+        }
+        return;
+      }
+      const savedType=await friends.getMascot(id,type,progress.profile);
+      if(current()&&!progress.mascotSyncPending&&C.mascotTypes.includes(savedType)&&type!==savedType){
+        progress.mascot.type=savedType;
+        renderMascot();
+        save();
+      }
+    }).catch(()=>{});
+  }
+
   function changeAccount(user){
     if((activeUser?.id??null)===(user?.id??null))return;
     const accountPanelOpen=panel.open&&panelName==='account';
@@ -687,6 +749,7 @@ const encouragements = [
     const entry=$('account-entry');
     if(entry)entry.textContent=user?'My account':'Log in / Sign up';
     incomingRequests=[];
+    renderRequestIndicator();
     setTimeout(refreshNotifications,0);
     storageKey=user?`${KEY}:account:${user.id}`:KEY;
     if(user){
@@ -718,7 +781,7 @@ const encouragements = [
       title.tabIndex=-1;
       title.focus({preventScroll:true});
     }
-    if(user)setTimeout(syncAccountRewards,0);
+    if(user)setTimeout(()=>{syncAccountRewards();syncMascot();},0);
   }
 
   function reminders(){updateSky();updateDate();const now=Date.now();for(const t of state.tasks){if(t.status!=='open'||!t.time||t.reminder===''||state.reminded[t.id])continue;const at=new Date(t.date+'T'+t.time).getTime()-Number(t.reminder)*60000;if(now>=at&&now-at<3600000){state.reminded[t.id]=true;save();sound();toast(`Reminder: ${t.title}`);}}}
@@ -736,12 +799,13 @@ const encouragements = [
     $('panel-content').querySelector('[name=password]')?.focus();
   });
   if(authError)openPanel('account');
-  if(firstVisit){
+  if(!testStorageKey){
     if(document.readyState==='complete')tutorial.startForNewPlayer();
     else window.addEventListener('load',tutorial.startForNewPlayer,{once:true});
   }
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateSky();refreshNotifications();}});
-  setInterval(()=>{if(!document.hidden&&activeUser)refreshNotifications();},15000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateDate();updateSky();renderSprites();refreshNotifications();}});
+  setInterval(()=>{if(!document.hidden&&activeUser)refreshNotifications();},8000);
+  window.addEventListener('online',()=>{if(state.mascotSyncPending)syncMascot();});
   setInterval(reminders,15000);
   reminders();
 })();

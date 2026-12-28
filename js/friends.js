@@ -1,3 +1,5 @@
+import { mascotAvatar } from './world.js';
+
 const profiles = 'hanairo_profiles';
 const friendships = 'hanairo_friends';
 const players = 'hanairo_players';
@@ -16,6 +18,12 @@ function button(text, handler) {
   node.type = 'button';
   node.addEventListener('click', handler);
   return node;
+}
+
+function playerLabel(name, mascotType) {
+  const label = element('span', 'profile-identity');
+  label.append(mascotAvatar(mascotType), element('strong', '', name));
+  return label;
 }
 
 async function result(request) {
@@ -48,6 +56,21 @@ export function createFriends(client) {
     if (!client || !userId) return;
     await ensureProfile(userId, initialName);
     await result(client.from(profiles).update({ flower_count: counts.flower }).eq('id', userId));
+  }
+
+  async function getMascot(userId, localType, initialName) {
+    await ensureProfile(userId, initialName);
+    const read = () => result(client.from(profiles).select('mascot_type').eq('id', userId).single());
+    const profile = await read();
+    if (profile.mascot_type) return profile.mascot_type;
+    const initialized = await result(client.from(profiles).update({ mascot_type: localType })
+      .eq('id', userId).is('mascot_type', null).select('mascot_type').maybeSingle());
+    return initialized?.mascot_type ?? (await read()).mascot_type;
+  }
+
+  async function setMascot(userId, type, initialName) {
+    await ensureProfile(userId, initialName);
+    await result(client.from(profiles).update({ mascot_type: type }).eq('id', userId));
   }
 
   function close() {
@@ -168,7 +191,7 @@ export function createFriends(client) {
       const available = playerRows.filter(player => !contactsById.has(player.id));
       directory.replaceChildren(...available.map(player => {
         const row = element('div', 'social-contact');
-        row.append(element('span', '', player.display_name), button('Send request', event => {
+        row.append(playerLabel(player.display_name, player.mascot_type), button('Send request', event => {
           const requestButton = event.currentTarget;
           requestButton.disabled = true;
           run(() => sendRequest(player.id), 'Friend request sent.').finally(() => { requestButton.disabled = false; });
@@ -180,7 +203,7 @@ export function createFriends(client) {
     async function loadDirectory(reset) {
       const revision = ++directoryRevision;
       const from = reset ? 0 : playerRows.length;
-      let query = client.from(players).select('id,display_name').neq('id', userId);
+      let query = client.from(players).select('id,display_name,mascot_type').neq('id', userId);
       if (directoryQuery) {
         const term = directoryQuery.replaceAll('\\', '\\\\').replace(/[%_]/g, '\\$&');
         query = query.ilike('display_name', `%${term}%`);
@@ -201,11 +224,11 @@ export function createFriends(client) {
       finally { more.disabled = false; }
     });
 
-    function renderContact(friendship, contact, name) {
+    function renderContact(friendship, contact) {
       const row = element('div', 'social-contact');
+      const label = contact?.display_name || 'Hanairo player';
       if (friendship.accepted) {
-        const label = contact?.display_name || 'Hanairo player';
-        row.append(element('strong', '', label), element('small', '', `🌼 ${contact?.flower_count ?? 0} flowers`),
+        row.append(playerLabel(label, contact?.mascot_type), element('small', '', `🌼 ${contact?.flower_count ?? 0} flowers`),
           button('Visit garden', () => run(async () => {
             const entries = [];
             for (let from = 0;; from += 250) {
@@ -217,7 +240,7 @@ export function createFriends(client) {
             if (connected()) openCollection(label, entries);
           })));
       } else if (friendship.recipient_id === userId) {
-        row.append(element('small', '', `Request from ${name}`),
+        row.append(playerLabel(`Request from ${label}`, contact?.mascot_type),
           button('Accept', () => run(async () => {
             await result(client.from(friendships).update({ accepted: true }).eq('id', friendship.id));
             await refreshFriends();
@@ -229,7 +252,7 @@ export function createFriends(client) {
             onRequestsChanged();
           })));
       } else {
-        row.append(element('small', '', `Pending request to ${name}`),
+        row.append(playerLabel(`Pending request to ${label}`, contact?.mascot_type),
           button('Cancel', () => run(async () => {
             await result(client.from(friendships).delete().eq('id', friendship.id));
             await refreshFriends();
@@ -244,17 +267,16 @@ export function createFriends(client) {
       const entries = await result(client.from(friendships).select('id,sender_id,recipient_id,accepted')
         .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`).order('id'));
       const ids = entries.filter(entry => entry.accepted).map(partnerId);
-      const contacts = ids.length ? await result(client.from(profiles).select('id,display_name,flower_count').in('id', ids)) : [];
+      const contacts = ids.length ? await result(client.from(profiles).select('id,display_name,flower_count,mascot_type').in('id', ids)) : [];
       const pendingIds = entries.filter(entry => !entry.accepted).map(partnerId);
-      const pending = pendingIds.length ? await result(client.from(players).select('id,display_name').in('id', pendingIds)) : [];
+      const pending = pendingIds.length ? await result(client.from(players).select('id,display_name,mascot_type').in('id', pendingIds)) : [];
       if (!connected() || revision !== current.revision) return;
       const signature = JSON.stringify([entries, contacts, pending]);
       if (signature === current.friendsSignature) return;
       current.friendsSignature = signature;
-      const byId = new Map(contacts.map(contact => [contact.id, contact]));
-      const names = new Map(pending.map(player => [player.id, player.display_name]));
+      const byId = new Map([...contacts, ...pending].map(contact => [contact.id, contact]));
       contactsById = new Map(entries.map(entry => [partnerId(entry), entry]));
-      const rows = entries.map(entry => renderContact(entry, byId.get(partnerId(entry)), names.get(partnerId(entry)) || 'Hanairo player'));
+      const rows = entries.map(entry => renderContact(entry, byId.get(partnerId(entry))));
       list.replaceChildren(...(rows.length ? rows : [element('p', 'form-note', 'Find a player above or share your friend code.')]));
       drawDirectory();
     }
@@ -287,7 +309,7 @@ export function createFriends(client) {
     body.append(root);
     try {
       await ensureProfile(userId, initialName);
-      const entries = await result(client.from(profiles).select('id,display_name,flower_count'));
+      const entries = await result(client.from(profiles).select('id,display_name,flower_count,mascot_type'));
       if (!root.isConnected) return;
       const total = entry => entry.flower_count;
       entries.sort((left, right) => total(right) - total(left) || left.display_name.localeCompare(right.display_name));
@@ -299,7 +321,7 @@ export function createFriends(client) {
         const row = element('li', entry.id === userId ? 'ranking-row ranking-self' : 'ranking-row');
         row.value = rank;
         row.append(element('span', 'ranking-place', `#${rank}`),
-          element('strong', '', entry.display_name + (entry.id === userId ? ' (you)' : '')),
+          playerLabel(entry.display_name + (entry.id === userId ? ' (you)' : ''), entry.mascot_type),
           element('span', 'ranking-total', `${total(entry)} ${total(entry) === 1 ? 'flower' : 'flowers'}`));
         list.append(row);
       });
@@ -311,5 +333,5 @@ export function createFriends(client) {
     }
   }
 
-  return { publish, open, close, incoming, leaderboard };
+  return { publish, getMascot, setMascot, open, close, incoming, leaderboard };
 }

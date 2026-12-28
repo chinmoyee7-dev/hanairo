@@ -27,6 +27,12 @@ function normalizeRewards(rewards){
 }
 function normalize(data){const s=blank();if(!data||typeof data!=='object')return s;return {...s,...data,tasks:Array.isArray(data.tasks)?data.tasks:[],visits:Array.isArray(data.visits)?data.visits:[],rewards:normalizeRewards(data.rewards),badges:data.badges||{},nextNumbers:data.nextNumbers||{},reminded:data.reminded||{},mascot:normalizeMascot(data.mascot)};}
 function taskDate(s,date){return s.tasks.filter(t=>t.date===date).sort((a,b)=>a.number-b.number);}
+function taskStartAt(task){
+  return Date.parse(`${task.date}T${task.time||'00:00'}`);
+}
+function taskIsPlayable(task,now=Date.now()){
+  return task.status==='ready'||(task.status==='open'&&taskStartAt(task)<=now);
+}
 function taskListExpiresAt(task){
   if(task.status!=='done'&&task.status!=='missed')return null;
   const completedAt=Date.parse(task.completedAt);
@@ -90,4 +96,4 @@ function unlock(s,today=dateKey()){
   }
   return added;
 }
-export {dateKey,dayPeriod,shiftDate,blank,normalize,normalizeRewards,mascotTypes,mascotNameLimit,normalizeMascot,taskDate,taskListExpiresAt,addTask,editTask,stats,confirm,catchLimit,missCatch,collect,rewardDay,hasDailyReward,rewardDates,remove,recordVisit,streak,counts,badgeDefinitions,unlock};
+export {dateKey,dayPeriod,shiftDate,blank,normalize,normalizeRewards,mascotTypes,mascotNameLimit,normalizeMascot,taskDate,taskStartAt,taskIsPlayable,taskListExpiresAt,addTask,editTask,stats,confirm,catchLimit,missCatch,collect,rewardDay,hasDailyReward,rewardDates,remove,recordVisit,streak,counts,badgeDefinitions,unlock};

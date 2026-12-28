@@ -21,14 +21,15 @@
     </div>
     <div class="scene-track">
     <main class="world" id="world" aria-label="Hanairo task world">
-      <header class="header"><button class="brand" id="home" aria-label="Hanairo home"><img src="/assets/hanairo-logo.png" alt=""><span>Hanairo</span></button><div class="header-actions"><button type="button" id="account-entry" class="reward-control" data-open="account">Log in / Sign up</button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div></header>
+      <header class="header"><button class="brand" id="home" aria-label="Hanairo home"><img src="/assets/hanairo-logo.png" alt=""><span>Hanairo</span></button><div class="header-actions"><button type="button" id="account-entry" class="reward-control" data-open="account">Log in / Sign up</button><button id="menu-toggle" class="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i><span id="notification-dot" class="notification-dot" hidden aria-hidden="true"></span></button></div></header>
+      <button type="button" class="tutorial-entry" id="tutorial-entry">How to play</button>
       <section class="day-status" aria-live="polite"><span id="date-label"></span><button id="task-summary" class="summary">0 of 0 tasks</button><div class="meter" role="progressbar" aria-label="Today's completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div><div class="sky-pages" id="sky-pages" hidden><button id="sky-prev" aria-label="Previous task page">‹</button><span id="sky-page-label"></span><button id="sky-next" aria-label="Next task page">›</button></div></section>
       <div id="sprites" class="sprites" aria-label="Today's tasks"></div>
       <div id="falling-layer" class="falling-layer" aria-hidden="true"></div>
       <button class="mascot" id="mascot" aria-label="Move bunny to catch falling rewards" title="Drag to move"><img id="mascot-image" src="/assets/world/sprites/mascot.png" alt=""><span id="mascot-name" class="mascot-name" hidden></span></button>
       <div id="catch-controls" class="catch-controls" role="status" hidden><span id="catch-attempt"></span><span>Drag your mascot or use the arrow keys</span></div>
       <button class="collection-link" id="collection-link" aria-label="Open reward collection" aria-controls="reward-world"><canvas id="collection-icon" width="144" height="92" aria-hidden="true"></canvas><span id="collection-label">My garden · 0</span></button>
-      <nav id="menu" class="menu" aria-label="Hanairo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button><button data-open="leaderboard">Leaderboard</button><button data-open="notifications">Notifications <span id="notification-count" hidden></span></button><button type="button" id="tutorial-entry">How to play</button></nav>
+      <nav id="menu" class="menu" aria-label="Hanairo options" hidden><button data-open="sound">Sound <span id="sound-state">On</span></button><button data-open="tasks">Create task</button><button data-open="heatmap">Heat map</button><button data-open="mascot">My mascot</button><button data-open="achievements">Your achievements</button><button data-open="friends">Friends</button><button data-open="leaderboard">Leaderboard</button><button data-open="notifications">Notifications <span id="notification-count" hidden></span></button></nav>
       <div id="toast" class="toast" role="status" hidden></div>
     </main>
     <section id="reward-world" class="reward-world" aria-labelledby="reward-title" inert>
@@ -148,6 +149,11 @@ window.addEventListener('load',()=>{
  check(el('panel').open&&el('add-task'),'Flowers still open the task form after collection');
  el('close-panel').click();check(el('collection-label').textContent.endsWith('1'),'Exactly one daily reward appears');el('collection-link').click();
  check(document.body.dataset.view==='collection'&&el('world').inert,'The flower bunch opens the full-screen garden');
+ if(matchMedia('(max-width: 768px), (max-height: 520px)').matches){
+   const field=document.querySelector('.reward-hill');
+   check(field.offsetWidth>el('reward-world').clientWidth&&getComputedStyle(field).borderBottomLeftRadius==='0px',
+     'The mobile garden field extends past both sides and fills the bottom');
+ }
  check(el('reward-title').textContent==='My garden'&&el('reward-items').querySelectorAll('img').length===1,'Garden displays the earned flower');
  check(document.activeElement===el('reward-title'),'Focus moves to the collection heading');
  check(el('garden-mascot-image').getAttribute('src')===el('mascot-image').getAttribute('src'),'The Garden shows the selected mascot');
@@ -298,7 +304,7 @@ window.addEventListener('load',()=>{
  const {createFriends}=await import('/js/friends.js');
  const samplePlayers=[
    {id:'self',display_name:'You',flower_count:2,star_count:1},
-   {id:'friend-a',display_name:'Ari',flower_count:4,star_count:2},
+   {id:'friend-a',display_name:'Ari',flower_count:4,star_count:2,mascot_type:'dog'},
    {id:'friend-b',display_name:'Kai',flower_count:2,star_count:8}
  ];
  const fakeFriends=createFriends({from:()=>({
@@ -310,6 +316,10 @@ window.addEventListener('load',()=>{
  await fakeFriends.leaderboard(ranking,'self','You',()=>{},()=>{});
  const positions=[...ranking.querySelectorAll('.ranking-row')].map(row=>row.value);
  check(positions.join(',')==='1,2,2'&&ranking.querySelector('.ranking-self').textContent.includes('You'),'Leaderboard ranks flowers and shares tied positions');
+ check(ranking.querySelector('.ranking-row .profile-avatar').src.endsWith('/mascots/dog.png'),'Leaderboard shows each player’s selected mascot');
+ ranking.replaceChildren();
+ renderAccount({},ranking,{email:'qa@example.com'},'',false,undefined,'cat');
+ check(ranking.querySelector('.profile-avatar').src.endsWith('/mascots/cat.png'),'My account shows the selected mascot');
  ranking.remove();
 
  el('task-summary').click();
@@ -326,11 +336,27 @@ window.addEventListener('load',()=>{
  }finally{Date.now=realNow;}
  el('close-panel').click();
 
- el('menu-toggle').click();
+ el('task-summary').click();
+ const timedForm=el('add-task');
+ const scheduledDate=timedForm.elements.date.value;
+ try{
+   Date.now=()=>new Date(`${scheduledDate}T10:00`).getTime();
+   timedForm.elements.title.value='Timed flower';
+   timedForm.elements.time.value='12:00';
+   timedForm.requestSubmit();
+   const timedRow=[...el('task-list').querySelectorAll('.task-row')].find(row=>row.querySelector('.task-name').textContent==='Timed flower');
+   check(timedRow.querySelector('.task-meta').textContent==='12:00 · Scheduled'&&!el('sprites').querySelector('[data-task]'),'A future task stays scheduled before its time');
+   Date.now=()=>new Date(`${scheduledDate}T12:00`).getTime();
+   document.dispatchEvent(new Event('visibilitychange'));
+   check(timedRow.querySelector('.task-meta').textContent==='12:00 · To do'&&el('sprites').querySelector('[data-task]'),'The task flower appears when the scheduled time arrives');
+ }finally{Date.now=realNow;}
+ el('close-panel').click();
+
+ check(el('notification-dot').hidden,'The hamburger has no red dot when no friend requests are pending');
  el('tutorial-entry').click();
  check(await until(()=>document.querySelector('.hanairo-tour-popover .driver-popover-title')?.textContent==='Welcome to Hanairo'),'How to play opens the Driver.js tutorial');
  document.querySelector('.hanairo-tour-popover .driver-popover-close-btn').click();
- check(await until(()=>!document.querySelector('.hanairo-tour-popover')&&document.activeElement===el('menu-toggle')),'Skipping the tutorial restores menu focus');
+ check(await until(()=>!document.querySelector('.hanairo-tour-popover')&&document.activeElement===el('tutorial-entry')),'Skipping the tutorial restores focus to How to play');
 
  showResult('PASS','PASS');
  localStorage.removeItem('hanairo-browser-test');

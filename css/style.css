@@ -284,9 +284,26 @@ body[data-view=collection] .scene-track { transform: translateX(-100%); }
 }
 .reward-pages button { min-width: 40px; font-size: 22px; }
 
-@media (max-width: 540px) {
-  .reward-hill { top: 75%; }
+@media (max-width: 768px), (max-height: 520px) {
+  .reward-hill {
+    top: 75%;
+    width: 180%;
+    border-radius: 50% 50% 0 0 / 16% 16% 0 0;
+  }
 }
+.profile-identity { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.profile-avatar {
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--reward-surface, #ffffff40);
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.account-content .profile-avatar { width: 52px; height: 52px; }
 @media (max-height: 520px) {
   .reward-pages .reward-control { min-height: 36px; padding-block: 4px; }
 }
@@ -329,6 +346,36 @@ body[data-view=collection] .scene-track { transform: translateX(-100%); }
 .reward-header button { pointer-events: auto; }
 
 .header-actions { display: flex; align-items: center; gap: clamp(5px, 1.4vw, 18px); }
+.hamburger { position: relative; }
+.notification-dot {
+  position: absolute;
+  inset: 1px 2px auto auto;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: #e23e54;
+  box-shadow: 0 1px 4px #41172742;
+}
+.tutorial-entry {
+  position: absolute;
+  z-index: 4;
+  inset: clamp(96px, 13dvh, 124px) auto auto clamp(10px, 2vw, 26px);
+  min-height: 38px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+}
+@media (max-width: 650px), (max-height: 540px) {
+  .tutorial-entry {
+    top: calc(max(10px, env(safe-area-inset-top)) + 57px);
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+}
 .header-actions #account-entry {
   background: var(--surface);
   border-color: var(--line);

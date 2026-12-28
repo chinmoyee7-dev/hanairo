@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { accountConfig } from './account-config.js';
+import { mascotAvatar } from './world.js';
 
 export function accountClient() {
   const url = import.meta.env.VITE_SUPABASE_URL || accountConfig.url;
@@ -52,7 +53,7 @@ function passwordIsValid(password) {
 
 const passwordHelp = 'Use at least 8 characters, including a number and a special character.';
 
-export function renderAccount(client, body, user, authError = '', recovering = false, onPasswordSet) {
+export function renderAccount(client, body, user, authError = '', recovering = false, onPasswordSet, mascotType) {
   if (!client) {
     const notice = document.createElement('p');
     notice.textContent = 'Online accounts are unavailable here. You can play as a guest.';
@@ -64,7 +65,10 @@ export function renderAccount(client, body, user, authError = '', recovering = f
   body.append(gate);
   if (user) {
     const identity = document.createElement('p');
-    identity.textContent = user.email || user.phone || 'Signed in';
+    identity.className = 'profile-identity';
+    const identifier = document.createElement('span');
+    identifier.textContent = user.email || user.phone || 'Signed in';
+    identity.append(mascotAvatar(mascotType), identifier);
     const detail = document.createElement('p');
     detail.className = 'form-note';
     detail.textContent = 'Earned flowers are saved to this account.';

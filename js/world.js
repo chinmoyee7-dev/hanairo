@@ -5,6 +5,15 @@ const art={
   mascot:'assets/world/sprites/mascot.png',
   cloud:null
 };
+const mascotSources={bunny:art.mascot,dog:'assets/mascots/dog.png',cat:'assets/mascots/cat.png',panda:'assets/mascots/panda.png'};
+function mascotSource(type){return Object.hasOwn(mascotSources,type)?mascotSources[type]:art.mascot;}
+function mascotAvatar(type){
+  const image=document.createElement('img');
+  image.className='profile-avatar';
+  image.src=mascotSource(type);
+  image.alt='';
+  return image;
+}
 const skyColors={
   morning:['#dff7fb','#e4f9fc'],
   afternoon:['#b6deff','#ffe1ad'],
@@ -76,4 +85,4 @@ function collection(canvas){
     g.drawImage(image,28+index*22-width/2,77-height,width,height);
   });
 }
-export {art,skyColors,renderSky,collection};
+export {art,skyColors,renderSky,collection,mascotSource,mascotAvatar};
