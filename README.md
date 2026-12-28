@@ -4,6 +4,8 @@ A pixel-art daily to-do game. With Node.js 22.12 or newer, run `npm install` onc
 
 Run `npm run build` to generate the static site in `dist/`. Use `npm run preview` to check that build locally.
 
+New players get a skippable walkthrough of the main controls. To see it again, choose **How to play** in the menu.
+
 Tap an unnumbered flower to create a task, even after you finish for the day. Tap a numbered one, confirm completion, and move your mascot with a drag or the arrow keys to catch it. A miss gives you one automatic retry. A second miss completes the task without collecting the flower. Catch every task flower for the day to earn one flower for your garden. Open **My mascot** to choose and name a companion, or use **Sound** to control the wind and collection sounds.
 
 Tasks and preferences stay in this browser. You can play as a guest. Use **Log in / Sign up** on the main screen, or **My account** to log out. Earned flowers are saved only while signed in and sync to your account when online.

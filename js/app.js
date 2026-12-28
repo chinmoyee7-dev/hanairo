@@ -3,6 +3,7 @@ import * as A from './world.js';
 import { createRewardView } from './rewards.js';
 import { accountClient, connectAccount, renderAccount, takeAuthError } from './account.js';
 import { createFriends } from './friends.js';
+import { createTutorial } from './tutorial.js';
 
 const encouragements = [
   'Small steps grow beautiful things.',
@@ -29,6 +30,7 @@ const encouragements = [
   const backend=testStorageKey?null:accountClient();
   const friends=createFriends(backend);
   let activeUser=null,storageKey=KEY,state=guestProgress(),rewardSync=Promise.resolve();
+  const firstVisit=!testStorageKey&&state.visits.length===0;
   function savedValue(key){
     return localStorage.getItem(key)||(legacyKey&&localStorage.getItem(legacyKey+key.slice(KEY.length)));
   }
@@ -52,6 +54,14 @@ const encouragements = [
     return message;
   }
   const rewards=createRewardView(world,()=>Object.values(state.rewards),canSaveRewards,()=>openPanel('account'),()=>period,nextEncouragement);
+  const tutorial=createTutorial({
+    toggleMenu,
+    showTasks:()=>openPanel('tasks'),
+    hideTasks:()=>{if(panel.open&&panelName==='tasks')panel.close();},
+    openGarden:()=>{updateSky();rewards.open();},
+    closeGarden:()=>{if(rewards.isOpen())rewards.close();},
+    canStart:()=>!fall&&!panel.open&&!confirm.open&&!rewards.isOpen()
+  });
   const mascotImage=$('mascot-image'),sky=$('sky'),collectionIcon=$('collection-icon');
   const mascots={
     bunny:{label:'Bunny',src:A.art.mascot,bucket:[.5,.72]},
@@ -258,7 +268,7 @@ const encouragements = [
     mascot.classList.remove('dragging');
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])mascot.addEventListener(event,finishDrag);
-  window.addEventListener('keydown',e=>{if(rewards.isOpen()){if(e.key==='Escape'){e.preventDefault();rewards.close();}return;}if(panel.open||confirm.open)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setMascot(mascotX+(e.key==='ArrowLeft'?-.045:.045));}});
+  window.addEventListener('keydown',e=>{if(tutorial.isActive())return;if(rewards.isOpen()){if(e.key==='Escape'){e.preventDefault();rewards.close();}return;}if(panel.open||confirm.open)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setMascot(mascotX+(e.key==='ArrowLeft'?-.045:.045));}});
   function startFall(task,source){
     if(fall)return;
     const rect=source?.getBoundingClientRect(),wr=world.getBoundingClientRect();
@@ -353,6 +363,7 @@ const encouragements = [
     panelName='';
     editing=null;
   });
+  $('tutorial-entry').addEventListener('click',()=>tutorial.start(true));
   function openPanel(name){if(fall){toast('Collect the falling item first.');return;}toggleMenu(false);renderPanel(name);if(!panel.open)panel.showModal();}
   function renderPanel(name){clearTimeout(taskExpiryTimer);friends.close();panelName=name;const body=$('panel-content');body.replaceChildren();panel.classList.toggle('wide',['heatmap','achievements','friends','leaderboard'].includes(name));$('panel-title').textContent={tasks:'Create task',sound:'Sound',mascot:'My mascot',heatmap:'Activity heat map',achievements:'Your achievements',friends:'Friends',leaderboard:'Leaderboard',notifications:'Notifications',account:'My account'}[name];const handler={tasks:renderTasks,sound:renderSound,mascot:renderMascotPanel,heatmap:renderHeatmap,achievements:renderAchievements,friends:renderFriends,leaderboard:renderLeaderboard,notifications:renderNotifications,account:renderMyAccount}[name];handler?.(body);}
   function renderMascotPanel(body){
@@ -725,6 +736,10 @@ const encouragements = [
     $('panel-content').querySelector('[name=password]')?.focus();
   });
   if(authError)openPanel('account');
+  if(firstVisit){
+    if(document.readyState==='complete')tutorial.startForNewPlayer();
+    else window.addEventListener('load',tutorial.startForNewPlayer,{once:true});
+  }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateSky();refreshNotifications();}});
   setInterval(()=>{if(!document.hidden&&activeUser)refreshNotifications();},15000);
   setInterval(reminders,15000);
