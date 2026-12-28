@@ -191,7 +191,7 @@ body[data-view=collection] .scene-track { transform: translateX(-100%); }
   --reward-border: #496e5440;
   position: relative;
   touch-action: pan-y;
-  overflow: visible;
+  overflow: clip;
   isolation: isolate;
   color: var(--reward-ink);
 }

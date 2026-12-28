@@ -145,6 +145,10 @@ window.addEventListener('load',()=>{
  steerToward(el('falling-layer').firstElementChild);
  check(await until(()=>el('task-summary').textContent==='1 of 1 tasks'),'The mascot can collect on the second catch');
  check(el('sprites').children.length===10&&!el('sprites').querySelector('[data-task]'),'The sky stays full after every task is collected');
+ check(getComputedStyle(el('reward-world')).overflowX==='clip','The garden field stays within its scene during the slide');
+ const gardenButton=el('collection-link').getBoundingClientRect();
+ check(el('collection-link').contains(document.elementFromPoint(gardenButton.x+gardenButton.width/2,gardenButton.y+gardenButton.height/2)),
+   'My garden remains reachable from the task screen');
  el('sprites').firstElementChild.click();
  check(el('panel').open&&el('add-task'),'Flowers still open the task form after collection');
  el('close-panel').click();check(el('collection-label').textContent.endsWith('1'),'Exactly one daily reward appears');el('collection-link').click();
