@@ -332,7 +332,17 @@ window.addEventListener('load',()=>{
  document.querySelector('.hanairo-tour-popover .driver-popover-close-btn').click();
  check(await until(()=>!document.querySelector('.hanairo-tour-popover')&&document.activeElement===el('menu-toggle')),'Skipping the tutorial restores menu focus');
 
- document.title='Hanairo QA PASS';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">PASS\n'+results.join('\n')+'</pre>';localStorage.removeItem('hanairo-browser-test');sessionStorage.removeItem('qa-reloaded');}catch(e){document.title='Hanairo QA FAIL';document.body.innerHTML='<pre style="padding:24px;color:black;background:white;font:18px monospace">FAIL: '+e.message+'\n'+results.join('\n')+'</pre>';}})();
+ showResult('PASS','PASS');
+ localStorage.removeItem('hanairo-browser-test');
+ sessionStorage.removeItem('qa-reloaded');
+ }catch(e){showResult('FAIL','FAIL: '+e.message);}})();
+ function showResult(status, heading){
+   const output=document.createElement('pre');
+   output.style.cssText='position:fixed;inset:0;z-index:100;padding:24px;margin:0;overflow:auto;color:black;background:white;font:18px monospace';
+   output.textContent=[heading,...results].join('\n');
+   document.body.append(output);
+   document.title='Hanairo QA '+status;
+ }
 });
 </script></body></html>
 
